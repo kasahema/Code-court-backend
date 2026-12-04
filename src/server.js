@@ -1,41 +1,25 @@
-import express from "express";
-import cors from "cors";
-import helmet from "helmet";
+
+import app from "./app.js";
 import { config } from "../config/config.js";
-import { sequelize } from "../config/database.js";
-import { User } from "./models/index.js";
+import {sequelize} from "../config/database.js";
+import { User } from "./models/User.js";
 
-const app = express();
-
-app.use(cors());
-app.use(helmet());
-app.use(express.json());
-
-app.get("/api", (req, res) => {
-    res.status(200).json({
-        message: "Welcome to CodeCourt backend"
-    });
-});
-
-const port = config.port;
-
-const startServer = async () =>{
-    try{
+const startServer = async () => {
+    try {
         await sequelize.authenticate();
-
         await sequelize.sync();
-        console.log("Database tables syncronized");
-        
 
         console.log("Database connected successfully");
 
-        app.listen(port, () =>{
-            console.log(`Backend running on port ${port}`);
-        })
-        
-    }catch{
-        console.log("Database connection failed");
+        app.listen(config.port, () => {
+            console.log(`CodeCourt server running on port ${config.port}`);
+        });
+
+    } catch (error) {
+        console.error("Failed to start server:", error.message);
     }
 };
 
 startServer();
+
+export default startServer;

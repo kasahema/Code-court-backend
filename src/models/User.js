@@ -5,8 +5,9 @@ import { toDefaultValue } from "sequelize/lib/utils";
 export const User = sequelize.define("User",{
     id:{
         type:DataTypes.UUID,
-        toDefaultValue:DataTypes.UUIDV4,
+        defaultValue:DataTypes.UUIDV4,
         primaryKey:true,
+        allowNull:false,
     },
     name:{
         type:DataTypes.STRING(100),
