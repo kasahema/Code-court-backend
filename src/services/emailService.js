@@ -1,0 +1,39 @@
+
+import transporter from '../../config/email.js';
+import { config } from '../../config/config.js';
+
+export const sendOrganisationInvitationEmail = async ({
+  email,
+  organisationName,
+  inviterName,
+  role,
+  invitationToken,
+}) => {
+  const invitationLink =
+    `${config.clientUrl}/accept-invitation?token=${invitationToken}`;
+
+  const mailOptions = {
+    from: config.smtp.user,
+    to: email,
+    subject: `Invitation to join ${organisationName} on CodeCourt`,
+    text: `
+Hello,
+
+${inviterName} has invited you to join ${organisationName} on CodeCourt.
+
+Your assigned role: ${role}
+
+To accept the invitation, open the following link:
+
+${invitationLink}
+
+This invitation expires in 7 days.
+
+If you weren't expecting this invitation, you can ignore this email.
+
+Regards,
+The CodeCourt Team`,
+  };
+
+  return await transporter.sendMail(mailOptions);
+};
