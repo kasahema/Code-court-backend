@@ -38,4 +38,10 @@ export {
   deletePlatformTestCaseController,
 } from './platformQuestionTestCaseController.js';
 
-export {createAssessmentController} from './assessmentController.js';
+export {createAssessmentController, publishAssessmentController} from './assessmentController.js';
+
+export {
+  addAssessmentQuestionController,
+  getAssessmentQuestionsController,
+  removeAssessmentQuestionController,
+} from './assessmentQuestionController.js';

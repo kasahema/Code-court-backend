@@ -35,4 +35,10 @@ export {
   deletePlatformTestCase,
 } from './platformQuestionTestCaseService.js';
 
-export {createAssessment} from './assessmentService.js';
+export {createAssessment, publishAssessment} from './assessmentService.js';
+
+export {
+  addQuestionToAssessment,
+  getAssessmentQuestions,
+  removeQuestionFromAssessment,
+} from './assessmentQuestionService.js';
