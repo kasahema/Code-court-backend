@@ -48,3 +48,9 @@ export {
   getAssessmentInvitations,
   getCandidateAssessmentInvitations,
 } from './assessmentInvitationService.js';
+
+
+export {
+  getCandidateAssessmentDetails,
+  startAssessmentAttempt,
+} from './assessmentAttemptService.js';

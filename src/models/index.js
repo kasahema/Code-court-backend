@@ -7,6 +7,7 @@ import QuestionTestCase from './questionTestCase.js';
 import Assessment from './assessment.js';
 import AssessmentQuestion from './assessmentQuestion.js';
 import AssessmentInvitation from './assessmentInvitation.js';
+import AssessmentAttempt from './assessmentAttempt.js';
 
 User.hasMany(OrganisationMember, {
   foreignKey: 'userId',
@@ -172,6 +173,26 @@ AssessmentInvitation.belongsTo(User, {
   as: 'inviter',
 });
 
+Assessment.hasMany(AssessmentAttempt, {
+  foreignKey: 'assessmentId',
+  as: 'attempts',
+});
+
+AssessmentAttempt.belongsTo(Assessment, {
+  foreignKey: 'assessmentId',
+  as: 'assessment',
+});
+
+User.hasMany(AssessmentAttempt, {
+  foreignKey: 'candidateUserId',
+  as: 'assessmentAttempts',
+});
+
+AssessmentAttempt.belongsTo(User, {
+  foreignKey: 'candidateUserId',
+  as: 'candidate',
+});
+
 export {
   User,
   Organisation,
@@ -182,4 +203,5 @@ export {
   Assessment,
   AssessmentQuestion,
   AssessmentInvitation,
+  AssessmentAttempt,
 };
