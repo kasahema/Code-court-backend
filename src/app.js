@@ -5,6 +5,10 @@ import helmet from 'helmet';
 import {errorHandler} from './middleware/errorMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
 import organisationRoutes from './routes/organisationRoutes.js';
+import questionRoutes from './routes/questionRoutes.js';
+import questionTestCaseRoutes from './routes/questionTestCaseRoutes.js';
+import platformQuestionRoutes from './routes/platformQuestionRoutes.js';
+import platformQuestionTestCaseRoutes from './routes/platformQuestionTestCaseRoutes.js';
 
 const app = express();
 
@@ -22,6 +26,14 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 
 app.use('/api/organisations', organisationRoutes);
+
+app.use('/api/organisations', questionRoutes);
+
+app.use('/api/organisations', questionTestCaseRoutes);
+
+app.use('/api/platform/questions', platformQuestionRoutes);
+
+app.use('/api/platform', platformQuestionTestCaseRoutes);
 
 app.use(errorHandler);
 

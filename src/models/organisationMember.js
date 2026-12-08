@@ -1,5 +1,5 @@
 import { DataTypes } from 'sequelize';
-import { sequelize } from '../../config/database.js';
+import { sequelize } from '../connection/database.js';
 
 export const OrganisationMember = sequelize.define(
   'OrganisationMember',
@@ -22,26 +22,20 @@ export const OrganisationMember = sequelize.define(
     },
 
     role: {
-      type: DataTypes.ENUM(
+      type:DataTypes.ENUM(
         'org_admin',
         'question_author',
         'reviewer',
-        'candidate',
       ),
       allowNull: false,
-      defaultValue: 'candidate',
+      defaultValue: 'question_author',
     },
 
     status: {
-      type: DataTypes.ENUM(
-        'active',
-        'invited',
-        'suspended',
-      ),
+      type: DataTypes.ENUM('active', 'invited'),
       allowNull: false,
       defaultValue: 'active',
     },
-
   },
   {
     tableName: 'organisation_members',

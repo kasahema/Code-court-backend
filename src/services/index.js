@@ -2,7 +2,35 @@ export { createUser, registerOrganisationAdmin, loginUser } from './authService.
 export {createOrganisation, getMyOrganisations} from './organisationService.js';
 export { createOrganisationInvitation, acceptOrganisationInvitation} from './organisationInvitationService.js';
 export {
-    getOrganisationMembers,
-    updateOrganisationMemberRole,
-    removeOrganisationMember,
-} from "./organisationMemberService.js";
+  getOrganisationMembers,
+  updateOrganisationMemberRole,
+  removeOrganisationMember,
+} from './organisationMemberService.js';
+
+export {
+  createQuestion,
+  getOrganisationQuestions,
+  publishQuestion,
+  deleteOrganisationQuestion,
+} from './questionService.js';
+
+export {
+  getPlatformQuestions,
+  createPlatformQuestion,
+  publishPlatformQuestion,
+  deletePlatformQuestion,
+} from './platformQuestionsService.js';
+
+export {
+  createQuestionTestCase,
+  getQuestionTestCases,
+  updateQuestionTestCase,
+  deleteQuestionTestCase,
+} from './questionTestCaseService.js';
+
+export {
+  createPlatformTestCase,
+  getPlatformTestCases,
+  updatePlatformTestCase,
+  deletePlatformTestCase,
+} from './platformQuestionTestCaseService.js';

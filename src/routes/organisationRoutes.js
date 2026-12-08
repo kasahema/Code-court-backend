@@ -29,12 +29,12 @@ router.post(
 );
 
 router.get(
-  "/:organisationId/members",
-  getOrganisationMembersController
+  '/:organisationId/members',
+  getOrganisationMembersController,
 );
 router.patch(
-  "/:organisationId/members/:membershipId/role",
-  updateOrganisationMemberRoleController
+  '/:organisationId/members/:membershipId/role',
+  updateOrganisationMemberRoleController,
 );
 
 export default router;

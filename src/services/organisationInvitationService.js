@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { Op } from 'sequelize';
 import { sendOrganisationInvitationEmail } from './emailService.js';
 import {
   User,
@@ -13,10 +14,19 @@ export const createOrganisationInvitation = async ({
   organisationId,
   invitedByUserId,
   email,
-  role,
+  roles,
 }) => {
-  if (!organisationId || !invitedByUserId || !email || !role) {
-    throw new AppError('Organisation, email and role are required',400);
+  if (
+    !organisationId ||
+    !invitedByUserId ||
+    !email ||
+    !Array.isArray(roles) ||
+    roles.length === 0
+  ) {
+    throw new AppError(
+      'Organisation, email and at least one role are required',
+      400,
+    );
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -25,14 +35,19 @@ export const createOrganisationInvitation = async ({
     'org_admin',
     'question_author',
     'reviewer',
-    'candidate',
   ];
 
-  if (!allowedRoles.includes(role)) {
+  const invalidRoles = roles.filter(
+    (role) => !allowedRoles.includes(role),
+  );
+
+  if (invalidRoles.length > 0) {
     throw new AppError('Invalid organisation role', 400);
   }
 
-  const result =  await Organisation.sequelize.transaction(
+  const uniqueRoles = [...new Set(roles)];
+
+  const result = await Organisation.sequelize.transaction(
     async (transaction) => {
       const organisation = await Organisation.findOne({
         where: {
@@ -50,39 +65,47 @@ export const createOrganisationInvitation = async ({
         where: {
           userId: invitedByUserId,
           organisationId,
-          role: 'org_admin',
+          roles: {
+            [Op.contains]: ['org_admin'],
+          },
           status: 'active',
         },
         transaction,
       });
 
       if (!adminMembership) {
-        throw new AppError('You are not an administrator of this organisation',403);
+        throw new AppError(
+          'You are not an administrator of this organisation',
+          403,
+        );
       }
 
       const existingUser = await User.findOne({
-        where: {
-          email: normalizedEmail,
-        },
+        where: { email: normalizedEmail },
         transaction,
       });
 
       if (existingUser && !existingUser.isActive) {
-        throw new AppError('The invited user\'s account is inactive',400);
+        throw new AppError(
+          'The invited user\'s account is inactive',
+          400,
+        );
       }
 
       if (existingUser) {
-        const existingMembership =
-                    await OrganisationMember.findOne({
-                      where: {
-                        userId: existingUser.id,
-                        organisationId,
-                      },
-                      transaction,
-                    });
+        const existingMembership = await OrganisationMember.findOne({
+          where: {
+            userId: existingUser.id,
+            organisationId,
+          },
+          transaction,
+        });
 
         if (existingMembership) {
-          throw new AppError('This user already has a membership in the organisation',409);
+          throw new AppError(
+            'This user already has a membership in the organisation',
+            409,
+          );
         }
       }
 
@@ -97,7 +120,10 @@ export const createOrganisationInvitation = async ({
 
       if (pendingInvitation) {
         if (pendingInvitation.expiresAt > new Date()) {
-          throw new AppError('A pending invitation already exists for this email', 409);
+          throw new AppError(
+            'A pending invitation already exists for this email',
+            409,
+          );
         }
 
         await pendingInvitation.update(
@@ -113,7 +139,9 @@ export const createOrganisationInvitation = async ({
         .update(invitationToken)
         .digest('hex');
 
-      const expiresAt = new Date( Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const expiresAt = new Date(
+        Date.now() + 7 * 24 * 60 * 60 * 1000,
+      );
 
       const invitation = await OrganisationInvitation.create(
         {
@@ -121,7 +149,7 @@ export const createOrganisationInvitation = async ({
           invitedByUserId,
           userId: existingUser?.id || null,
           email: normalizedEmail,
-          role,
+          roles: uniqueRoles,
           tokenHash,
           status: 'pending',
           expiresAt,
@@ -134,25 +162,27 @@ export const createOrganisationInvitation = async ({
           id: invitation.id,
           organisationId: invitation.organisationId,
           email: invitation.email,
-          role: invitation.role,
+          roles: invitation.roles,
           status: invitation.status,
           expiresAt: invitation.expiresAt,
           isExistingUser: Boolean(existingUser),
-          token:invitationToken,
         },
         invitationToken,
-        organisationName: organisation.name
+        organisationName: organisation.name,
       };
     },
   );
+
   const inviter = await User.findByPk(invitedByUserId);
+
   await sendOrganisationInvitationEmail({
     email: result.invitation.email,
     organisationName: result.organisationName,
     inviterName: inviter.name,
-    role: result.invitation.role,
+    roles: result.invitation.roles,
     invitationToken: result.invitationToken,
   });
+
   return result;
 };
 

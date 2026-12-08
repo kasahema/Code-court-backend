@@ -1,6 +1,5 @@
-
 import { DataTypes } from 'sequelize';
-import { sequelize } from '../../config/database.js';
+import { sequelize } from '../connection/database.js';
 
 export const OrganisationInvitation = sequelize.define(
   'OrganisationInvitation',
@@ -40,7 +39,6 @@ export const OrganisationInvitation = sequelize.define(
         'org_admin',
         'question_author',
         'reviewer',
-        'candidate',
       ),
       allowNull: false,
     },

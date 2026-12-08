@@ -2,6 +2,8 @@ import { User } from './user.js';
 import { Organisation } from './organisation.js';
 import { OrganisationMember } from './organisationMember.js';
 import { OrganisationInvitation } from './organisationInvitation.js';
+import Question from './question.js';
+import QuestionTestCase from './questionTestCase.js';
 
 User.hasMany(OrganisationMember, {
   foreignKey: 'userId',
@@ -68,10 +70,41 @@ OrganisationInvitation.belongsTo(User, {
   as: 'invitedUser',
 });
 
+Organisation.hasMany(Question, {
+  foreignKey: 'organisationId',
+  as: 'questions',
+});
+
+Question.belongsTo(Organisation, {
+  foreignKey: 'organisationId',
+  as: 'organisation',
+});
+
+User.hasMany(Question, {
+  foreignKey: 'createdByUserId',
+  as: 'createdQuestions',
+});
+
+Question.belongsTo(User, {
+  foreignKey: 'createdByUserId',
+  as: 'author',
+});
+
+Question.hasMany(QuestionTestCase, {
+  foreignKey: 'questionId',
+  as: 'testCases',
+});
+
+QuestionTestCase.belongsTo(Question, {
+  foreignKey: 'questionId',
+  as: 'question',
+});
 
 export {
   User,
   Organisation,
   OrganisationMember,
   OrganisationInvitation,
+  Question,
+  QuestionTestCase,
 };

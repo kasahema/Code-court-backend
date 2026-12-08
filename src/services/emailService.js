@@ -1,5 +1,5 @@
 
-import transporter from '../../config/email.js';
+import transporter from '../connection/email.js';
 import { config } from '../../config/config.js';
 
 export const sendOrganisationInvitationEmail = async ({

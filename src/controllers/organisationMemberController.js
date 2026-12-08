@@ -2,8 +2,8 @@
 import {
   getOrganisationMembers,
   updateOrganisationMemberRole,
-  removeOrganisationMember
-} from "../services/index.js";
+  removeOrganisationMember,
+} from '../services/index.js';
 
 export const getOrganisationMembersController = async (req,res,next) => {
   try {
@@ -11,13 +11,13 @@ export const getOrganisationMembersController = async (req,res,next) => {
 
     const members = await getOrganisationMembers({
       organisationId,
-      requestingUserId: req.user.id
+      requestingUserId: req.user.id,
     });
 
     return res.status(200).json({
       success: true,
-      message: "Organisation members retrieved successfully",
-      data: members
+      message: 'Organisation members retrieved successfully',
+      data: members,
     });
   } catch (error) {
     next(error);
@@ -33,13 +33,13 @@ export const updateOrganisationMemberRoleController = async ( req,res,next) => {
       organisationId,
       membershipId,
       requestingUserId: req.user.id,
-      newRole
+      newRole,
     });
 
     return res.status(200).json({
       success: true,
-      message: "Organisation member role updated successfully",
-      data: result
+      message: 'Organisation member role updated successfully',
+      data: result,
     });
   } catch (error) {
     next(error);
@@ -53,13 +53,13 @@ export const removeOrganisationMemberController = async (req,res,next) => {
     const result = await removeOrganisationMember({
       organisationId,
       membershipId,
-      requestingUserId: req.user.id
+      requestingUserId: req.user.id,
     });
 
     return res.status(200).json({
       success: true,
-      message: "Organisation member removed successfully",
-      data: result
+      message: 'Organisation member removed successfully',
+      data: result,
     });
   } catch (error) {
     next(error);

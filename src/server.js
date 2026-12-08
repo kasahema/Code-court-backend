@@ -1,7 +1,7 @@
 
 import app from './app.js';
 import { config } from '../config/config.js';
-import {sequelize} from '../config/database.js';
+import {sequelize} from './connection/database.js';
 import './models/index.js';
 
 const startServer = async () => {

@@ -6,5 +6,34 @@ export {
 } from './organisationInvitationController.js';
 
 export {getOrganisationMembersController,
-  updateOrganisationMemberRoleController
-} from "./organisationMemberController.js";
+  updateOrganisationMemberRoleController,
+} from './organisationMemberController.js';
+
+export {
+  createQuestionController,
+  getOrganisationQuestionsController,
+  publishQuestionController,
+  deleteOrganisationQuestionController,
+} from './questionController.js';
+
+export {
+  publishPlatformQuestionController,
+  getPlatformQuestionsController,
+  createPlatformQuestionController,
+  deletePlatformQuestionController,
+} from './platformQuestionsController.js';
+
+export {
+  createQuestionTestCaseController,
+  getQuestionTestCasesController,
+  updateQuestionTestCaseController,
+  deleteQuestionTestCaseController,
+} from './questionTestCaseController.js';
+
+
+export {
+  createPlatformTestCaseController,
+  getPlatformTestCasesController,
+  updatePlatformTestCaseController,
+  deletePlatformTestCaseController,
+} from './platformQuestionTestCaseController.js';
