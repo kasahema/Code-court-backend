@@ -1,4 +1,3 @@
-
 import { Op } from 'sequelize';
 import { sequelize } from '../connection/database.js';
 import {
@@ -8,6 +7,8 @@ import {
   AssessmentInvitation,
   Organisation,
   User,
+  Question,
+  QuestionTestCase,
 } from '../models/index.js';
 import AppError from '../utils/AppError.js';
 
@@ -193,4 +194,96 @@ export const startAssessmentAttempt = async ({
 
     return attempt;
   });
+};
+
+export const getAttemptQuestions = async ({
+  assessmentId,
+  userId,
+}) => {
+  const attempt = await AssessmentAttempt.findOne({
+    where: {
+      assessmentId,
+      candidateUserId: userId,
+    },
+  });
+
+  if (!attempt) {
+    throw new AppError(
+      'No assessment attempt found for this candidate',
+      404,
+    );
+  }
+
+  if (attempt.status === 'submitted') {
+    throw new AppError(
+      'This assessment attempt has already been submitted',
+      409,
+    );
+  }
+
+  if (attempt.status === 'expired') {
+    throw new AppError('This assessment attempt has expired', 410);
+  }
+
+  const now = new Date();
+
+  if (now >= attempt.deadlineAt) {
+    await attempt.update({ status: 'expired' });
+
+    throw new AppError('This assessment attempt has expired', 410);
+  }
+
+  const assessmentQuestions = await AssessmentQuestion.findAll({
+    where: {
+      assessmentId,
+    },
+    attributes: ['id', 'questionId', 'order', 'marks'],
+    include: [
+      {
+        model: Question,
+        as: 'question',
+        required: true,
+        attributes: [
+          'id',
+          'title',
+          'description',
+          'difficulty',
+          'inputFormat',
+          'outputFormat',
+          'constraints',
+          'topicTags',
+          'supportedLanguages',
+        ],
+        include: [
+          {
+            model: QuestionTestCase,
+            as: 'testCases',
+            required: false,
+            where: {
+              type: 'visible',
+            },
+            attributes: [
+              'id',
+              'input',
+              'expectedOutput',
+              'explanation',
+              'order',
+            ],
+          },
+        ],
+      },
+    ],
+    order: [['order', 'ASC']],
+  });
+
+  return {
+    attemptId: attempt.id,
+    assessmentId: attempt.assessmentId,
+    startedAt: attempt.startedAt,
+    deadlineAt: attempt.deadlineAt,
+    remainingTimeSeconds: Math.max(0,
+      Math.floor((attempt.deadlineAt.getTime() - now.getTime()) / 1000),
+    ),
+    questions: assessmentQuestions,
+  };
 };

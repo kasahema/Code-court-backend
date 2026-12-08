@@ -52,8 +52,14 @@ export {
   getCandidateAssessmentInvitationsController,
 } from './assessmentInvitationController.js';
 
-
 export {
   getCandidateAssessmentDetailsController,
   startAssessmentAttemptController,
+  getAttemptQuestionsController,
 } from './assessmentAttemptController.js';
+
+
+export {
+  saveAssessmentAnswerController,
+  getAssessmentAnswersController,
+} from './assessmentAnswerController.js';

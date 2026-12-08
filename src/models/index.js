@@ -8,6 +8,7 @@ import Assessment from './assessment.js';
 import AssessmentQuestion from './assessmentQuestion.js';
 import AssessmentInvitation from './assessmentInvitation.js';
 import AssessmentAttempt from './assessmentAttempt.js';
+import AssessmentAnswer from './assessmentAnswer.js';
 
 User.hasMany(OrganisationMember, {
   foreignKey: 'userId',
@@ -192,6 +193,25 @@ AssessmentAttempt.belongsTo(User, {
   foreignKey: 'candidateUserId',
   as: 'candidate',
 });
+AssessmentAttempt.hasMany(AssessmentAnswer, {
+  foreignKey: 'attemptId',
+  as: 'answers',
+});
+
+AssessmentAnswer.belongsTo(AssessmentAttempt, {
+  foreignKey: 'attemptId',
+  as: 'attempt',
+});
+
+AssessmentQuestion.hasMany(AssessmentAnswer, {
+  foreignKey: 'assessmentQuestionId',
+  as: 'answers',
+});
+
+AssessmentAnswer.belongsTo(AssessmentQuestion, {
+  foreignKey: 'assessmentQuestionId',
+  as: 'assessmentQuestion',
+});
 
 export {
   User,
@@ -204,4 +224,5 @@ export {
   AssessmentQuestion,
   AssessmentInvitation,
   AssessmentAttempt,
+  AssessmentAnswer,
 };
