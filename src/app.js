@@ -9,6 +9,7 @@ import questionRoutes from './routes/questionRoutes.js';
 import questionTestCaseRoutes from './routes/questionTestCaseRoutes.js';
 import platformQuestionRoutes from './routes/platformQuestionRoutes.js';
 import platformQuestionTestCaseRoutes from './routes/platformQuestionTestCaseRoutes.js';
+import assessmentRoutes from './routes/assessmentRoutes.js';
 
 const app = express();
 
@@ -34,6 +35,8 @@ app.use('/api/organisations', questionTestCaseRoutes);
 app.use('/api/platform/questions', platformQuestionRoutes);
 
 app.use('/api/platform', platformQuestionTestCaseRoutes);
+
+app.use('/api/organisations', assessmentRoutes);
 
 app.use(errorHandler);
 

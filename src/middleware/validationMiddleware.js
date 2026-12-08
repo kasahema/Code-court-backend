@@ -20,9 +20,9 @@
 
 // export default validateMiddleware;
 
-const validationMiddleware = (schema) => {
+const validationMiddleware = (schema, source = 'body') => {
   return (req, res, next) => {
-    const { error, value } = schema.validate(req.body, {
+    const { error} = schema.validate(req[source], {
       abortEarly: false,
     });
 
@@ -35,8 +35,6 @@ const validationMiddleware = (schema) => {
         errors,
       });
     }
-
-    req.body = value;
 
     next();
   };

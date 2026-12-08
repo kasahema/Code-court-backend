@@ -34,3 +34,5 @@ export {
   updatePlatformTestCase,
   deletePlatformTestCase,
 } from './platformQuestionTestCaseService.js';
+
+export {createAssessment} from './assessmentService.js';
