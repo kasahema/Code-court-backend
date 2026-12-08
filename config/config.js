@@ -13,4 +13,5 @@ export const config = {
     password:process.env.SMTP_PASS,
   },
   jwt_secret:process.env.JWT_SECRET,
+  client_url:process.env.CLIENT_URL,
 };

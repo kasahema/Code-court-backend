@@ -42,3 +42,9 @@ export {
   getAssessmentQuestions,
   removeQuestionFromAssessment,
 } from './assessmentQuestionService.js';
+
+export {
+  createAssessmentInvitation,
+  getAssessmentInvitations,
+  getCandidateAssessmentInvitations,
+} from './assessmentInvitationService.js';

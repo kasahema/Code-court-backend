@@ -45,3 +45,9 @@ export {
   getAssessmentQuestionsController,
   removeAssessmentQuestionController,
 } from './assessmentQuestionController.js';
+
+export {
+  createAssessmentInvitationController,
+  getAssessmentInvitationsController,
+  getCandidateAssessmentInvitationsController,
+} from './assessmentInvitationController.js';
