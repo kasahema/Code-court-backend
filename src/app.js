@@ -14,6 +14,7 @@ import assessmentQuestionRoutes from './routes/assessmentQuestionRoutes.js';
 import assessmentInvitationRoutes from './routes/assessmentInvitationRoutes.js';
 import candidateAssessmentRoutes from './routes/candidateAssessmentRoutes.js';
 import assessmentAttemptRoutes from './routes/assessmentAttemptRoutes.js';
+import codeExecutionRoutes from './routes/codeExecutionRoutes.js';
 
 const app = express();
 
@@ -48,6 +49,8 @@ app.use('/api/organisations', assessmentInvitationRoutes);
 app.use('/api/candidate/assessments', candidateAssessmentRoutes);
 
 app.use('/api/candidate/assessments', assessmentAttemptRoutes);
+
+app.use('/api/candidate/assessments', codeExecutionRoutes);
 
 app.use(errorHandler);
 
