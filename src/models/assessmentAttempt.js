@@ -35,6 +35,18 @@ const AssessmentAttempt = sequelize.define(
       allowNull: false,
       defaultValue: 'in_progress',
     },
+    totalEarnedMarks: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true,
+    },
+    totalPossibleMarks: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    resultsReleasedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   },
   {
     tableName: 'assessment_attempts',

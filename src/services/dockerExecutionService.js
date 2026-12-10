@@ -13,7 +13,7 @@ const LANGUAGE_CONFIG = {
   python: {
     image: 'python:3.12-slim',
     filename: 'main.py',
-    command: ['python', '-I', '-B', '/workspace/main.py'],
+    command: ['python', '/workspace/main.py'],
   },
   java: {
     image: 'eclipse-temurin:21-jdk',
@@ -35,7 +35,7 @@ const runProcess = ({
   timeoutMs,
 }) => {
   return new Promise((resolve, reject) => {
-    const child = spawn('docker', args, {
+    const docker = spawn('docker', args, {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 
@@ -55,7 +55,7 @@ const runProcess = ({
 
     const timeout = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGKILL');
+      docker.kill('SIGKILL');
     }, timeoutMs);
 
     const collectOutput = (target, chunk) => {
@@ -63,29 +63,29 @@ const runProcess = ({
 
       if (outputSize > MAX_OUTPUT_BYTES) {
         outputLimitExceeded = true;
-        child.kill('SIGKILL');
+        docker.kill('SIGKILL');
         return target;
       }
 
       return target + chunk.toString('utf8');
     };
 
-    child.stdout.on('data', (chunk) => {
+    docker.stdout.on('data', (chunk) => {
       stdout = collectOutput(stdout, chunk);
     });
 
-    child.stderr.on('data', (chunk) => {
+    docker.stderr.on('data', (chunk) => {
       stderr = collectOutput(stderr, chunk);
     });
 
-    child.on('error', (error) => {
+    docker.on('error', (error) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
       reject(error);
     });
 
-    child.on('close', (exitCode) => {
+    docker.on('close', (exitCode) => {
       finish({
         stdout,
         stderr,
@@ -95,8 +95,8 @@ const runProcess = ({
       });
     });
 
-    child.stdin.on('error', () => {});
-    child.stdin.end(input);
+    docker.stdin.on('error', () => {});
+    docker.stdin.end(input);
   });
 };
 
@@ -109,21 +109,21 @@ const removeContainer = async (cidFile) => {
     if (!containerId) return;
 
     await new Promise((resolve) => {
-      const child = spawn('docker', ['rm', '-f', containerId], {
+      const docker = spawn('docker', ['rm', '-f', containerId], {
         stdio: 'ignore',
       });
 
       const timeout = setTimeout(() => {
-        child.kill('SIGKILL');
+        docker.kill('SIGKILL');
         resolve();
       }, 3000);
 
-      child.on('error', () => {
+      docker.on('error', () => {
         clearTimeout(timeout);
         resolve();
       });
 
-      child.on('close', () => {
+      docker.on('close', () => {
         clearTimeout(timeout);
         resolve();
       });

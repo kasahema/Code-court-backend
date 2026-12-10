@@ -12,7 +12,7 @@ import {
 
 import {
   runAssessmentCodeController,
-} from '../controllers/codeExecutionController.js';
+} from '../controllers/index.js';
 
 const router = express.Router();
 

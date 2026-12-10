@@ -66,7 +66,17 @@ export {
 
 
 export {
+  submitAssessmentController,
+  getCandidateAssessmentResultsController,
+} from './assessmentSubmissionController.js';
+
+export {
   submitPlatformQuesCodeController,
   getPlatformQuesSubmissionHistoryController,
   getPlatformQuesSubmissionDetailsController,
 } from './platformQuesSubmissionController.js';
+
+
+export {
+  runAssessmentCodeController,
+} from './codeExecutionController.js';

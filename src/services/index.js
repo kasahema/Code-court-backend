@@ -60,6 +60,9 @@ export {
   getAssessmentAnswers,
 } from './assessmentAnswerService.js';
 
+export { submitAssessment } from './assessmentSubmissionService.js';
+
+export {getCandidateAssessmentResults} from './assessmentResultsService.js';
 
 export {
   submitPlatformQuesCode,
