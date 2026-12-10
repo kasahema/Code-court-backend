@@ -59,3 +59,10 @@ export {
   saveAssessmentAnswer,
   getAssessmentAnswers,
 } from './assessmentAnswerService.js';
+
+
+export {
+  submitPlatformQuesCode,
+  getPlatformQuesSubmissionHistory,
+  getPlatfornQuesSubmissionDetails,
+} from './platformQuesSubmissionService.js';

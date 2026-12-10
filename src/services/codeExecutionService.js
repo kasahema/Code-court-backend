@@ -1,7 +1,5 @@
 
 import {
-  Assessment,
-  AssessmentAttempt,
   AssessmentQuestion,
   Question,
   QuestionTestCase,
@@ -9,43 +7,6 @@ import {
 
 import AppError from '../utils/AppError.js';
 import { executeSourceCode } from './dockerExecutionService.js';
-
-const getActiveAttempt = async ({
-  assessmentId,
-  candidateUserId,
-}) => {
-  const attempt = await AssessmentAttempt.findOne({
-    where: {
-      assessmentId,
-      candidateUserId,
-    },
-    include: [
-      {
-        model: Assessment,
-        as: 'assessment',
-      },
-    ],
-  });
-
-  if (!attempt) {
-    throw new AppError('Assessment attempt not found', 404);
-  }
-
-  if (attempt.status === 'submitted') {
-    throw new AppError('Assessment has already been submitted', 409);
-  }
-
-  if (attempt.status === 'expired') {
-    throw new AppError('Assessment attempt has expired', 410);
-  }
-
-  if (new Date() >= attempt.deadlineAt) {
-    await attempt.update({ status: 'expired' });
-    throw new AppError('Assessment attempt has expired', 410);
-  }
-
-  return attempt;
-};
 
 const normalizeOutput = (output) => {
   return output
@@ -57,14 +18,9 @@ const normalizeOutput = (output) => {
 export const runAssessmentCode = async ({
   assessmentId,
   assessmentQuestionId,
-  candidateUserId,
   language,
   sourceCode,
 }) => {
-  const attempt = await getActiveAttempt({
-    assessmentId,
-    candidateUserId,
-  });
 
   const assessmentQuestion = await AssessmentQuestion.findOne({
     where: {
@@ -84,15 +40,6 @@ export const runAssessmentCode = async ({
   }
 
   const question = assessmentQuestion.question;
-
-  if (
-    !attempt.assessment.allowedLanguages.includes(language)
-  ) {
-    throw new AppError(
-      'This programming language is not supported for this question',
-      400,
-    );
-  }
 
   const testCases = await QuestionTestCase.findAll({
     where: {

@@ -9,6 +9,7 @@ import AssessmentQuestion from './assessmentQuestion.js';
 import AssessmentInvitation from './assessmentInvitation.js';
 import AssessmentAttempt from './assessmentAttempt.js';
 import AssessmentAnswer from './assessmentAnswer.js';
+import Submission from './plaformQuesSubmission.js';
 
 User.hasMany(OrganisationMember, {
   foreignKey: 'userId',
@@ -213,6 +214,26 @@ AssessmentAnswer.belongsTo(AssessmentQuestion, {
   as: 'assessmentQuestion',
 });
 
+User.hasMany(Submission, {
+  foreignKey: 'userId',
+  as: 'submissions',
+});
+
+Submission.belongsTo(User, {
+  foreignKey: 'userId',
+  as: 'candidate',
+});
+
+Question.hasMany(Submission, {
+  foreignKey: 'questionId',
+  as: 'submissions',
+});
+
+Submission.belongsTo(Question, {
+  foreignKey: 'questionId',
+  as: 'question',
+});
+
 export {
   User,
   Organisation,
@@ -225,4 +246,5 @@ export {
   AssessmentInvitation,
   AssessmentAttempt,
   AssessmentAnswer,
+  Submission,
 };

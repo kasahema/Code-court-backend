@@ -63,3 +63,10 @@ export {
   saveAssessmentAnswerController,
   getAssessmentAnswersController,
 } from './assessmentAnswerController.js';
+
+
+export {
+  submitPlatformQuesCodeController,
+  getPlatformQuesSubmissionHistoryController,
+  getPlatformQuesSubmissionDetailsController,
+} from './platformQuesSubmissionController.js';

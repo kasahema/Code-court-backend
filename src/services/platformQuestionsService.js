@@ -42,8 +42,26 @@ export const getPlatformQuestions = async ({
       'difficulty',
       'topicTags',
       'marks',
+      'inputFormat',
+      'outputFormat',
+      'constraints',
     ],
-    order: [['createdAt', 'DESC']],
+    include: [
+      {
+        model: QuestionTestCase,
+        as: 'testCases',
+        where: {
+          type: 'visible',
+        },
+        attributes: [
+          'id',
+          'input',
+          'expectedOutput',
+          'order',
+        ],
+        required: false,
+      },
+    ],
     limit,
     offset,
   });
@@ -69,7 +87,6 @@ export const createPlatformQuestion = async ({
   constraints,
   marks,
   topicTags,
-  supportedLanguages,
 }) => {
   const question = await Question.create({
     organisationId: null,
@@ -83,7 +100,6 @@ export const createPlatformQuestion = async ({
     constraints,
     marks,
     topicTags,
-    supportedLanguages,
 
     status: 'draft',
     visibility: 'public',

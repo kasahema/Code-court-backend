@@ -1,8 +1,8 @@
-
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import {errorHandler} from './middleware/errorMiddleware.js';
+import { errorHandler } from './middleware/errorMiddleware.js';
+import requestLogger from './middleware/requestLogger.js';
 import authRoutes from './routes/authRoutes.js';
 import organisationRoutes from './routes/organisationRoutes.js';
 import questionRoutes from './routes/questionRoutes.js';
@@ -15,11 +15,13 @@ import assessmentInvitationRoutes from './routes/assessmentInvitationRoutes.js';
 import candidateAssessmentRoutes from './routes/candidateAssessmentRoutes.js';
 import assessmentAttemptRoutes from './routes/assessmentAttemptRoutes.js';
 import codeExecutionRoutes from './routes/codeExecutionRoutes.js';
+import platformQuesSubmissionRoutes from './routes/platformQuesSubmissionRoutes.js';
 
 const app = express();
 
 app.use(cors());
 app.use(helmet());
+app.use(requestLogger);
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
@@ -51,6 +53,8 @@ app.use('/api/candidate/assessments', candidateAssessmentRoutes);
 app.use('/api/candidate/assessments', assessmentAttemptRoutes);
 
 app.use('/api/candidate/assessments', codeExecutionRoutes);
+
+app.use('/api/candidate/practice', platformQuesSubmissionRoutes);
 
 app.use(errorHandler);
 

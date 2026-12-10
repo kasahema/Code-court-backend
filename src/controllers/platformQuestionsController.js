@@ -7,10 +7,9 @@ import {
 
 export const getPlatformQuestionsController = async (req, res, next) => {
   try {
-    const data = await getPlatformQuestions({
+    const result = await getPlatformQuestions({
       ...req.query,
     });
-    const result = await getPlatformQuestions(data);
 
     return res.status(200).json({
       success: true,
