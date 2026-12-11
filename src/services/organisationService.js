@@ -15,9 +15,9 @@ export const createOrganisation = async ({
   email,
 }) => {
 
-  if (!userId || !name?.trim()) {
+  if (!userId || !name?.trim() || !website?.trim() || !email?.trim()) {
     throw new AppError(
-      'Organisation name is required',
+      'Organisation name, website, and emial are required',
       400,
     );
   }

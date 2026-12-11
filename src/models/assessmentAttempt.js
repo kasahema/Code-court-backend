@@ -47,6 +47,15 @@ const AssessmentAttempt = sequelize.define(
       type: DataTypes.DATE,
       allowNull: true,
     },
+    judgingStatus: {
+      type: DataTypes.ENUM(
+        'pending',
+        'completed',
+        'failed',
+      ),
+      allowNull: false,
+      defaultValue: 'pending',
+    },
   },
   {
     tableName: 'assessment_attempts',

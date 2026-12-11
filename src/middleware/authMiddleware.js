@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { User } from '../models/index.js';
 import { config } from '../../config/config.js';
+import logger from '../utils/logger.js';
 
 export const authenticateUser = async (req, res, next) => {
   try {
@@ -31,6 +32,16 @@ export const authenticateUser = async (req, res, next) => {
       email: user.email,
       role: user.role,
     };
+
+    logger.info('Incoming request details', {
+      method: req.method,
+      path: req.path,
+      originalUrl: req.originalUrl,
+      baseUrl: req.baseUrl,
+      params: req.params,
+      user: req.user?.id,
+      role: req.user?.role,
+    });
 
     next();
 

@@ -9,11 +9,30 @@ import {
   getCandidateAssessmentResultsController,
 } from '../controllers/index.js';
 
+import validationMiddleware
+  from '../middleware/validationMiddleware.js';
+
+import {
+  submitQuestionParamsSchema,
+  submitQuestionSchema,
+} from '../validators/assessmentQuestionSubmissionValidator.js';
+
+import {
+  submitAssessmentQuestionController,
+} from '../controllers/assessmentQuestionSubmissionController.js';
+
 const router = express.Router();
 
 router.use(
   authenticateUser,
   authorizeRoles('candidate'),
+);
+
+router.post(
+  '/:assessmentId/questions/:assessmentQuestionId/submit',
+  validationMiddleware(submitQuestionParamsSchema,'params'),
+  validationMiddleware(submitQuestionSchema,'body'),
+  submitAssessmentQuestionController,
 );
 
 router.post(

@@ -12,6 +12,7 @@ import {
   createPlatformQuestionController,
   publishPlatformQuestionController,
   deletePlatformQuestionController,
+  getPlatformQuestionByIdController,
 } from '../controllers/index.js';
 
 const router = express.Router();
@@ -41,6 +42,11 @@ router.delete(
   '/:questionId',
   authorizeRoles('platform_admin'),
   deletePlatformQuestionController,
+);
+
+router.get(
+  '/:questionId',
+  getPlatformQuestionByIdController,
 );
 
 export default router;

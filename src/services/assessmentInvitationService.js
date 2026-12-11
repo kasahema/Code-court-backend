@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import {
   Assessment,
   AssessmentInvitation,
+  AssessmentAttempt,
   Organisation,
   OrganisationMember,
   User,
@@ -124,16 +125,21 @@ export const getAssessmentInvitations = async ({
   });
 };
 
+
 export const getCandidateAssessmentInvitations = async (userId) => {
   const candidate = await User.findOne({
-    where: { id: userId, role: 'candidate', isActive: true },
+    where: {
+      id: userId,
+      role: 'candidate',
+      isActive: true,
+    },
   });
 
   if (!candidate) {
     throw new AppError('Candidate account not found', 404);
   }
 
-  return AssessmentInvitation.findAll({
+  const invitations = await AssessmentInvitation.findAll({
     where: {
       [Op.or]: [
         { candidateUserId: userId },
@@ -158,6 +164,45 @@ export const getCandidateAssessmentInvitations = async (userId) => {
       },
     ],
     order: [['createdAt', 'DESC']],
+  });
+
+  const assessmentIds = invitations.map(
+    (invitation) => invitation.assessmentId,
+  );
+
+  const attempts = await AssessmentAttempt.findAll({
+    where: {
+      candidateUserId: userId,
+      assessmentId: {
+        [Op.in]: assessmentIds,
+      },
+    },
+    attributes: [
+      'id',
+      'assessmentId',
+      'status',
+      'judgingStatus',
+      'startedAt',
+      'deadlineAt',
+      'submittedAt',
+    ],
+  });
+
+  const attemptMap = new Map();
+
+  for (const attempt of attempts) {
+    attemptMap.set(
+      attempt.assessmentId,
+      attempt.toJSON(),
+    );
+  }
+
+  return invitations.map((invitation) => {
+    const data = invitation.toJSON();
+
+    data.assessment.attempt = attemptMap.get(data.assessmentId) || null;
+
+    return data;
   });
 };
 

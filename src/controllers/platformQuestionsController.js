@@ -3,6 +3,7 @@ import {
   createPlatformQuestion,
   publishPlatformQuestion,
   deletePlatformQuestion,
+  getPlatformQuestionById,
 } from '../services/index.js';
 
 export const getPlatformQuestionsController = async (req, res, next) => {
@@ -68,6 +69,25 @@ export const deletePlatformQuestionController = async (req, res, next) => {
         title: question.title,
         deletedAt: question.deletedAt,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getPlatformQuestionByIdController = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const question = await getPlatformQuestionById(
+      req.params.questionId,
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: question,
     });
   } catch (error) {
     next(error);

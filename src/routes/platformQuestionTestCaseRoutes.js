@@ -20,28 +20,31 @@ const router = express.Router();
 
 router.use(
   authenticateUser,
-  authorizeRoles('platform_admin'),
 );
 
 router.post(
   '/questions/:questionId/test-cases',
+  authorizeRoles('platform_admin'),
   validateMiddleware(createQuestionTestCaseSchema),
   createPlatformTestCaseController,
 );
 
 router.get(
   '/questions/:questionId/test-cases',
+  authorizeRoles('platform_admin'),
   getPlatformTestCasesController,
 );
 
 router.patch(
   '/questions/:questionId/test-cases/:testCaseId',
+  authorizeRoles('platform_admin'),
   validateMiddleware(updateQuestionTestCaseSchema),
   updatePlatformTestCaseController,
 );
 
 router.delete(
   '/questions/:questionId/test-cases/:testCaseId',
+  authorizeRoles('platform_admin'),
   deletePlatformTestCaseController,
 );
 

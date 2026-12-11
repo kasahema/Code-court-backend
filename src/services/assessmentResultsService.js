@@ -1,11 +1,10 @@
 import {
   AssessmentAttempt,
   Assessment,
-  AssessmentAnswer,
   AssessmentQuestion,
+  AssessmentQuestionSubmission,
   Question,
 } from '../models/index.js';
-
 import AppError from '../utils/AppError.js';
 
 export const getCandidateAssessmentResults = async ({
@@ -17,127 +16,104 @@ export const getCandidateAssessmentResults = async ({
       id: attemptId,
       candidateUserId: userId,
     },
-    attributes: [
-      'id',
-      'assessmentId',
-      'candidateUserId',
-      'startedAt',
-      'deadlineAt',
-      'submittedAt',
-      'status',
-      'totalEarnedMarks',
-      'totalPossibleMarks',
-      'resultsReleasedAt',
-    ],
     include: [
       {
         model: Assessment,
         as: 'assessment',
         attributes: ['id', 'title'],
       },
-      {
-        model: AssessmentAnswer,
-        as: 'answers',
-        attributes: [
-          'id',
-          'assessmentQuestionId',
-          'language',
-          'executionStatus',
-          'totalTestCases',
-          'passedTestCases',
-          'failedTestCases',
-          'earnedMarks',
-          'testCaseResults',
-          'evaluatedAt',
-        ],
-        include: [
-          {
-            model: AssessmentQuestion,
-            as: 'assessmentQuestion',
-            attributes: ['id', 'order', 'marks'],
-            include: [
-              {
-                model: Question,
-                as: 'question',
-                attributes: ['id', 'title', 'difficulty'],
-              },
-            ],
-          },
-        ],
-      },
     ],
   });
 
   if (!attempt) {
-    throw new AppError('Assessment attempt not found', 404);
+    throw new AppError('Assessment attempt not found',404);
   }
 
-  if (
-    attempt.status !== 'submitted' ||
-    !attempt.resultsReleasedAt
-  ) {
-    throw new AppError(
-      'Assessment results are not available yet',
-      409,
-    );
+  if (attempt.status === 'in_progress') {
+    throw new AppError('Assessment is still in progress',409);
   }
 
-  const questions = attempt.answers
-    .map((answer) => {
-      // Remove all sensitive fields from hidden test cases.
-      const testCaseResults = (answer.testCaseResults || []).map(
-        (testCase) => {
-          if (testCase.type === 'hidden') {
-            return {
-              testCaseId: testCase.testCaseId,
-              order: testCase.order,
-              type: 'hidden',
-              codeStatus: testCase.codeStatus,
-            };
-          }
-
-          return {
-            testCaseId: testCase.testCaseId,
-            order: testCase.order,
-            type: 'visible',
-            input: testCase.input,
-            expectedOutput: testCase.expectedOutput,
-            actualOutput: testCase.actualOutput,
-            error: testCase.error,
-            codeStatus: testCase.codeStatus,
-          };
-        },
-      );
-
-      return {
-        assessmentQuestionId: answer.assessmentQuestionId,
-        order: answer.assessmentQuestion?.order,
-        title: answer.assessmentQuestion?.question?.title,
-        difficulty: answer.assessmentQuestion?.question?.difficulty,
-        marks: answer.assessmentQuestion?.marks,
-        language: answer.language,
-        executionStatus: answer.executionStatus,
-        totalTestCases: answer.totalTestCases,
-        passedTestCases: answer.passedTestCases,
-        failedTestCases: answer.failedTestCases,
-        earnedMarks: answer.earnedMarks,
-        evaluatedAt: answer.evaluatedAt,
-        testCaseResults,
-      };
-    })
-    .sort((a, b) => a.order - b.order);
-
-  return {
+  const result = {
     assessmentId: attempt.assessmentId,
     assessmentTitle: attempt.assessment?.title,
     attemptId: attempt.id,
     status: attempt.status,
+    judgingStatus: attempt.judgingStatus,
     startedAt: attempt.startedAt,
     deadlineAt: attempt.deadlineAt,
     submittedAt: attempt.submittedAt,
     resultsReleasedAt: attempt.resultsReleasedAt,
-    totalEarnedMarks: attempt.totalEarnedMarks,
+  };
+
+  if (
+    attempt.judgingStatus !== 'completed' ||
+    !attempt.resultsReleasedAt
+  ) {
+    return {
+      ...result,
+      totalEarnedMarks: null,
+      totalPossibleMarks: null,
+      questions: [],
+    };
+  }
+
+  const questions = await AssessmentQuestion.findAll({
+    where: {
+      assessmentId: attempt.assessmentId,
+    },
+    include: [
+      {
+        model: Question,
+        as: 'question',
+        attributes: ['id', 'title', 'difficulty'],
+      },
+    ],
+    order: [['order', 'ASC']],
+  });
+
+  const submissions =
+    await AssessmentQuestionSubmission.findAll({
+      where: {
+        attemptId: attempt.id,
+        isCounting: true,
+        judgingStatus: 'completed',
+      },
+    });
+
+  const submissionMap = new Map();
+
+  for (const submission of submissions) {
+    submissionMap.set(
+      submission.assessmentQuestionId,
+      submission,
+    );
+  }
+
+  const questionResults = questions.map((question) => {
+    const submission = submissionMap.get(question.id);
+
+    const marks = Number(question.marks);
+
+    const earnedMarks =
+      submission && submission.totalTestCases > 0
+        ? (
+          marks * submission.passedTestCases
+        ) / submission.totalTestCases
+        : 0;
+
+    return {
+      assessmentQuestionId: question.id,
+      questionId: question.questionId,
+      order: question.order,
+      title: question.question?.title,
+      earnedMarks: Number(earnedMarks.toFixed(2)),
+    };
+  });
+
+  return {
+    ...result,
+    totalEarnedMarks: Number(attempt.totalEarnedMarks),
     totalPossibleMarks: attempt.totalPossibleMarks,
-    questions,
+    questions: questionResults,
   };
 };

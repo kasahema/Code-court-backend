@@ -102,6 +102,28 @@ export const getCandidateAssessmentDetails = async ({
     0,
   );
 
+  const attempt = await AssessmentAttempt.findOne({
+    where: {
+      assessmentId,
+      candidateUserId: userId,
+    },
+    attributes: [
+      'id',
+      'status',
+      'startedAt',
+      'deadlineAt',
+    ],
+  });
+
+  let attemptStatus = attempt?.status || 'not_started';
+
+  if (
+    attemptStatus === 'in_progress' &&
+  new Date() >= new Date(attempt.deadlineAt)
+  ) {
+    attemptStatus = 'expired';
+  }
+
   return {
     id: assessment.id,
     title: assessment.title,
@@ -114,6 +136,13 @@ export const getCandidateAssessmentDetails = async ({
     allowedLanguages: assessment.allowedLanguages,
     totalQuestions,
     totalMarks,
+    attempt: attempt
+      ? {
+        id: attempt.id,
+        status: attemptStatus,
+        startedAt: attempt.startedAt,
+        deadlineAt: attempt.deadlineAt,
+      }: null,
   };
 };
 

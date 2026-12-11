@@ -19,6 +19,7 @@ export {
   createPlatformQuestion,
   publishPlatformQuestion,
   deletePlatformQuestion,
+  getPlatformQuestionById,
 } from './platformQuestionsService.js';
 
 export {
@@ -60,8 +61,6 @@ export {
   getAssessmentAnswers,
 } from './assessmentAnswerService.js';
 
-export { submitAssessment } from './assessmentSubmissionService.js';
-
 export {getCandidateAssessmentResults} from './assessmentResultsService.js';
 
 export {
@@ -69,3 +68,5 @@ export {
   getPlatformQuesSubmissionHistory,
   getPlatfornQuesSubmissionDetails,
 } from './platformQuesSubmissionService.js';
+
+export {runAssessmentCode, runPracticeCode} from './codeExecutionService.js';

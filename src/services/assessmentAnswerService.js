@@ -3,6 +3,8 @@ import {
   AssessmentAttempt,
   AssessmentQuestion,
   AssessmentAnswer,
+  Assessment,
+  Question,
 } from '../models/index.js';
 import AppError from '../utils/AppError.js';
 
@@ -40,6 +42,7 @@ export const saveAssessmentAnswer = async ({
   assessmentId,
   assessmentQuestionId,
   candidateUserId,
+  language,
   sourceCode,
 }) => {
   const attempt = await getActiveAttempt({
@@ -47,15 +50,45 @@ export const saveAssessmentAnswer = async ({
     candidateUserId,
   });
 
+  const assessment = await Assessment.findByPk(assessmentId);
+
+  if (!assessment) {
+    throw new AppError('Assessment not found', 404);
+  }
+
   const assessmentQuestion = await AssessmentQuestion.findOne({
     where: {
       id: assessmentQuestionId,
       assessmentId,
     },
+    include: [
+      {
+        model: Question,
+        as: 'question',
+      },
+    ],
   });
 
-  if (!assessmentQuestion) {
-    throw new AppError('Question not found in this assessment', 404);
+  if (!assessmentQuestion || !assessmentQuestion.question) {
+    throw new AppError(
+      'Question not found in this assessment',
+      404,
+    );
+  }
+
+  if (!assessment.allowedLanguages.includes(language)) {
+    throw new AppError('Language not allowed', 400);
+  }
+
+  if (!assessmentQuestion.question.supportedLanguages.includes(language)) {
+    throw new AppError(
+      'Unsupported language for this question',
+      400,
+    );
+  }
+
+  if (new Date() >= attempt.deadlineAt) {
+    throw new AppError('Assessment attempt has expired', 410);
   }
 
   let answer = await AssessmentAnswer.findOne({
@@ -66,11 +99,15 @@ export const saveAssessmentAnswer = async ({
   });
 
   if (answer) {
-    await answer.update({ sourceCode });
+    await answer.update({
+      language,
+      sourceCode,
+    });
   } else {
     answer = await AssessmentAnswer.create({
       attemptId: attempt.id,
       assessmentQuestionId,
+      language,
       sourceCode,
     });
   }
@@ -94,6 +131,7 @@ export const getAssessmentAnswers = async ({
     attributes: [
       'id',
       'assessmentQuestionId',
+      'language',
       'sourceCode',
       'createdAt',
       'updatedAt',

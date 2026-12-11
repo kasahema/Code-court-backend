@@ -10,6 +10,7 @@ export const saveAssessmentAnswerController = async (req, res, next) => {
       assessmentId: req.params.assessmentId,
       assessmentQuestionId: req.params.assessmentQuestionId,
       candidateUserId: req.user.id,
+      language: req.body.language,
       sourceCode: req.body.sourceCode,
     });
 

@@ -201,3 +201,51 @@ export const deletePlatformQuestion = async ({ questionId }) => {
 
   return question;
 };
+
+export const getPlatformQuestionById = async (questionId) => {
+  const question = await Question.findOne({
+    where: {
+      id: questionId,
+      status: 'published',
+      visibility: 'public',
+      organisationId: null,
+    },
+    attributes: [
+      'id',
+      'title',
+      'description',
+      'difficulty',
+      'topicTags',
+      'marks',
+      'inputFormat',
+      'outputFormat',
+      'constraints',
+      'supportedLanguages',
+    ],
+    include: [
+      {
+        model: QuestionTestCase,
+        as: 'testCases',
+        where: {
+          type: 'visible',
+        },
+        attributes: [
+          'id',
+          'input',
+          'expectedOutput',
+          'order',
+        ],
+        required: false,
+      },
+    ],
+    order: [
+      [{ model: QuestionTestCase, as: 'testCases' }, 'order', 'ASC'],
+    ],
+  });
+
+  if (!question) {
+    throw new AppError('Question not found', 404);
+  }
+
+  return question;
+};
