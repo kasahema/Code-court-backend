@@ -1,6 +1,5 @@
-
 import { Op } from 'sequelize';
-
+import AppError from '../utils/AppError.js';
 import {
   Assessment,
   AssessmentQuestion,
@@ -8,8 +7,6 @@ import {
   OrganisationMember,
   Question,
 } from '../models/index.js';
-
-import AppError from '../utils/AppError.js';
 
 const ensureOrganisationMembership = async ({
   organisationId,
@@ -34,8 +31,8 @@ const ensureOrganisationMembership = async ({
       organisationId,
       userId,
       status: 'active',
-      role: {
-        [Op.in]: allowedRoles,
+      roles: {
+        [Op.overlap]: allowedRoles,
       },
     },
     transaction,
@@ -53,22 +50,22 @@ const findDraftAssessment = async ({
   organisationId,
   assessmentId,
   transaction,
-  lock = false,
 }) => {
   const assessment = await Assessment.findOne({
     where: {
       id: assessmentId,
       organisationId,
-      status: 'draft',
     },
     transaction,
-    ...(lock && transaction
-      ? { lock: transaction.LOCK.UPDATE }
-      : {}),
+    lock: transaction.LOCK.UPDATE,
   });
 
   if (!assessment) {
-    throw new AppError('Draft assessment not found', 404);
+    throw new AppError('Assessment not found', 404);
+  }
+
+  if (assessment.status !== 'draft') {
+    throw new AppError('Only draft assessments can be modified',400);
   }
 
   return assessment;
@@ -79,94 +76,92 @@ export const addQuestionToAssessment = async ({
   assessmentId,
   questionId,
   userId,
+  marks,
 }) => {
-  return await Assessment.sequelize.transaction(async (transaction) => {
-    await ensureOrganisationMembership({
-      organisationId,
-      userId,
-      allowedRoles: ['org_admin', 'question_author'],
-      transaction,
-    });
+  return await Assessment.sequelize.transaction(
+    async (transaction) => {
 
-    const assessment = await findDraftAssessment({
-      organisationId,
-      assessmentId,
-      transaction,
-      lock: true,
-    });
-
-    if (!assessment) {
-      throw new AppError('assesment not found',404);
-    }
-
-    const question = await Question.findOne({
-      where: {
-        id: questionId,
+      await ensureOrganisationMembership({
         organisationId,
-        status: 'published',
-      },
-      transaction,
-    });
+        userId,
+        allowedRoles: ['org_admin', 'question_author'],
+        transaction,
+      });
 
-    if (!question) {
-      throw new AppError(
-        'Published question not found in this organisation',
-        404,
-      );
-    }
-
-    const existingQuestion = await AssessmentQuestion.findOne({
-      where: {
+      const assessment = await findDraftAssessment({
+        organisationId,
         assessmentId,
-        questionId,
-      },
-      transaction,
-    });
+        transaction,
+      });
 
-    if (existingQuestion) {
-      throw new AppError(
-        'This question has already been added to the assessment',
-        409,
-      );
-    }
-
-    const highestOrder = await AssessmentQuestion.max('order', {
-      where: { assessmentId },
-      transaction,
-    });
-
-    const assessmentQuestion = await AssessmentQuestion.create(
-      {
-        assessmentId,
-        questionId,
-        order: highestOrder ? highestOrder + 1 : 1,
-        marks: question.marks,
-      },
-      { transaction },
-    );
-
-    return await AssessmentQuestion.findByPk(assessmentQuestion.id, {
-      include: [
-        {
-          model: Question,
-          as: 'question',
-          attributes: [
-            'id',
-            'title',
-            'description',
-            'difficulty',
-            'inputFormat',
-            'outputFormat',
-            'constraints',
-            'topicTags',
-            'supportedLanguages',
-            'marks',
-          ],
+      const question = await Question.findOne({
+        where: {
+          id: questionId,
+          organisationId,
+          visibility: 'private',
+          status: 'published',
         },
-      ],
-      transaction,
-    });
-  });
+        transaction,
+      });
+
+      if (!question) {
+        throw new AppError(
+          'Published question not found in this organisation',
+          404,
+        );
+      }
+
+      const isCompatible = assessment.allowedLanguages.every(
+        (language) =>
+          question.supportedLanguages.includes(language),
+      );
+
+      if (!isCompatible) {
+        throw new AppError(
+          'Question does not support all assessment languages',
+          400,
+        );
+      }
+
+      const existingQuestion =
+        await AssessmentQuestion.findOne({
+          where: {
+            assessmentId,
+            questionId,
+          },
+          transaction,
+        });
+
+      if (existingQuestion) {
+        throw new AppError('This question has already been added',409);
+      }
+
+      const questionMarks = marks ?? question.marks;
+
+      if (
+        !Number.isInteger(questionMarks) || questionMarks < 1) {
+        throw new AppError('Invalid question marks', 400);
+      }
+
+      const highestOrder = await AssessmentQuestion.max(
+        'order',
+        {
+          where: { assessmentId },
+          transaction,
+        },
+      );
+
+      return await AssessmentQuestion.create(
+        {
+          assessmentId,
+          questionId,
+          order: (highestOrder || 0) + 1,
+          marks: questionMarks,
+        },
+        { transaction },
+      );
+    },
+  );
 };
 
 export const getAssessmentQuestions = async ({
@@ -177,7 +172,11 @@ export const getAssessmentQuestions = async ({
   await ensureOrganisationMembership({
     organisationId,
     userId,
-    allowedRoles: ['org_admin', 'question_author', 'reviewer'],
+    allowedRoles: [
+      'org_admin',
+      'question_author',
+      'reviewer',
+    ],
   });
 
   const assessment = await Assessment.findOne({
@@ -193,7 +192,13 @@ export const getAssessmentQuestions = async ({
 
   return await AssessmentQuestion.findAll({
     where: { assessmentId },
-    attributes: ['id', 'assessmentId', 'questionId', 'order', 'marks'],
+    attributes: [
+      'id',
+      'assessmentId',
+      'questionId',
+      'order',
+      'marks',
+    ],
     include: [
       {
         model: Question,
@@ -212,8 +217,96 @@ export const getAssessmentQuestions = async ({
         ],
       },
     ],
-    order: [['order', 'ASC']],
+    order: [
+      ['order', 'ASC'],
+      ['id', 'ASC'],
+    ],
   });
+};
+
+export const updateAssessmentQuestion = async ({
+  organisationId,
+  assessmentId,
+  assessmentQuestionId,
+  userId,
+  marks,
+  order,
+}) => {
+  return await Assessment.sequelize.transaction(
+    async (transaction) => {
+
+      await ensureOrganisationMembership({
+        organisationId,
+        userId,
+        allowedRoles: ['org_admin', 'question_author'],
+        transaction,
+      });
+
+      await findDraftAssessment({
+        organisationId,
+        assessmentId,
+        transaction,
+      });
+
+      const questions = await AssessmentQuestion.findAll({
+        where: { assessmentId },
+        order: [
+          ['order', 'ASC'],
+          ['id', 'ASC'],
+        ],
+        transaction,
+      });
+
+      const currentIndex = questions.findIndex(
+        (question) => question.id === assessmentQuestionId,
+      );
+
+      if (currentIndex === -1) {
+        throw new AppError(
+          'Question not found in this assessment',
+          404,
+        );
+      }
+
+      if (
+        !Number.isInteger(marks) || marks < 1
+      ) {
+        throw new AppError('Invalid question marks', 400);
+      }
+
+      if (
+        !Number.isInteger(order) ||
+        order < 1 ||
+        order > questions.length
+      ) {
+        throw new AppError('Invalid question position', 400);
+      }
+
+      const [selectedQuestion] = questions.splice(
+        currentIndex,
+        1,
+      );
+
+      questions.splice(order - 1, 0, selectedQuestion);
+
+      for (let i = 0; i < questions.length; i++) {
+        const question = questions[i];
+
+        await question.update(
+          {
+            order: i + 1,
+            marks:
+              question.id === assessmentQuestionId
+                ? marks
+                : question.marks,
+          },
+          { transaction },
+        );
+      }
+
+      return selectedQuestion;
+    },
+  );
 };
 
 export const removeQuestionFromAssessment = async ({
@@ -222,35 +315,58 @@ export const removeQuestionFromAssessment = async ({
   assessmentQuestionId,
   userId,
 }) => {
-  await ensureOrganisationMembership({
-    organisationId,
-    userId,
-    allowedRoles: ['org_admin', 'question_author'],
-  });
+  return await Assessment.sequelize.transaction(
+    async (transaction) => {
 
-  await findDraftAssessment({
-    organisationId,
-    assessmentId,
-  });
+      await ensureOrganisationMembership({
+        organisationId,
+        userId,
+        allowedRoles: ['org_admin', 'question_author'],
+        transaction,
+      });
 
-  const assessmentQuestion = await AssessmentQuestion.findOne({
-    where: {
-      id: assessmentQuestionId,
-      assessmentId,
+      await findDraftAssessment({
+        organisationId,
+        assessmentId,
+        transaction,
+      });
+
+      const assessmentQuestion =
+        await AssessmentQuestion.findOne({
+          where: {
+            id: assessmentQuestionId,
+            assessmentId,
+          },
+          transaction,
+        });
+
+      if (!assessmentQuestion) {
+        throw new AppError('Question not found in this assessment',404);
+      }
+
+      await assessmentQuestion.destroy({ transaction });
+
+      const remainingQuestions =
+        await AssessmentQuestion.findAll({
+          where: { assessmentId },
+          order: [
+            ['order', 'ASC'],
+            ['id', 'ASC'],
+          ],
+          transaction,
+        });
+
+      for (let i = 0; i < remainingQuestions.length; i++) {
+        await remainingQuestions[i].update(
+          { order: i + 1 },
+          { transaction },
+        );
+      }
+
+      return {
+        id: assessmentQuestion.id,
+        questionId: assessmentQuestion.questionId,
+      };
     },
-  });
-
-  if (!assessmentQuestion) {
-    throw new AppError(
-      'Question not found in this assessment',
-      404,
-    );
-  }
-
-  await assessmentQuestion.destroy();
-
-  return {
-    id: assessmentQuestion.id,
-    questionId: assessmentQuestion.questionId,
-  };
+  );
 };

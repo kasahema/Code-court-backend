@@ -42,8 +42,8 @@ export const createQuestion = async ({
       organisationId,
       userId,
       status: 'active',
-      role: {
-        [Op.in]: allowedRoles,
+      roles: {
+        [Op.overlap]: allowedRoles,
       },
     },
   });
@@ -67,6 +67,7 @@ export const createQuestion = async ({
     marks,
     topicTags,
     supportedLanguages,
+    visibility: 'private',
     status: 'draft',
   });
 
@@ -83,8 +84,8 @@ export const getOrganisationQuestions = async ({ organisationId, userId }) => {
       organisationId,
       userId,
       status: 'active',
-      role: {
-        [Op.in]: ['org_admin', 'question_author', 'reviewer'],
+      roles: {
+        [Op.overlap]: allowedRoles,
       },
     },
   });
@@ -110,11 +111,87 @@ export const getOrganisationQuestions = async ({ organisationId, userId }) => {
   const questions = await Question.findAll({
     where: {
       organisationId,
+      visibility: 'private',
     },
     order: [['createdAt', 'DESC']],
   });
 
   return questions;
+};
+
+export const getOrganisationQuestion = async ({
+  organisationId,
+  questionId,
+}) => {
+  const question = await Question.findOne({
+    where: {
+      id: questionId,
+      organisationId,
+      visibility: 'private',
+    },
+  });
+
+  if (!question) {
+    throw new AppError('Question not found', 404);
+  }
+
+  return question;
+};
+
+export const updateOrganisationQuestion = async ({
+  organisationId,
+  questionId,
+  title,
+  description,
+  difficulty,
+  inputFormat,
+  outputFormat,
+  constraints,
+  marks,
+  topicTags,
+  supportedLanguages,
+}) => {
+
+  const [updatedCount, updatedQuestions] =
+    await Question.update(
+      {
+        title: title?.trim(),
+        description: description?.trim(),
+        difficulty,
+        inputFormat: inputFormat?.trim(),
+        outputFormat: outputFormat?.trim(),
+        constraints: constraints?.trim(),
+        marks,
+        topicTags: [...new Set(
+          topicTags?.map((tag) => tag.trim()),
+        )],
+        supportedLanguages: [...new Set(supportedLanguages)],
+      },
+      {
+        where: {
+          id: questionId,
+          organisationId,
+          visibility: 'private',
+          status: 'draft',
+        },
+        returning: true,
+      },
+    );
+
+  if (updatedCount === 0) {
+    const question = await getOrganisationQuestion({
+      organisationId,
+      questionId,
+    });
+
+    if (question.status !== 'draft') {
+      throw new AppError('Only draft questions can be edited', 400);
+    }
+
+    throw new AppError('Question could not be updated. Please retry',409);
+  }
+
+  return updatedQuestions[0];
 };
 
 export const publishQuestion = async ({
@@ -127,8 +204,8 @@ export const publishQuestion = async ({
       organisationId,
       userId,
       status: 'active',
-      role: {
-        [Op.in]: ['org_admin', 'question_author'],
+      roles: {
+        [Op.overlap]: ['org_admin', 'question_author'],
       },
     },
   });
@@ -205,8 +282,8 @@ export const deleteOrganisationQuestion = async ({
       organisationId,
       userId,
       status: 'active',
-      role: {
-        [Op.in]: ['org_admin', 'question_author'],
+      roles: {
+        [Op.overlap]: ['org_admin', 'question_author'],
       },
     },
   });

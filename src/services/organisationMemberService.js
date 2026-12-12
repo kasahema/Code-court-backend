@@ -1,5 +1,5 @@
 import { Organisation, OrganisationMember, User } from '../models/index.js';
-
+import { Op } from 'sequelize';
 import AppError from '../utils/AppError.js';
 
 export const getOrganisationMembers = async ({
@@ -45,7 +45,7 @@ export const getOrganisationMembers = async ({
       'id',
       'userId',
       'organisationId',
-      'role',
+      'roles',
       'status',
       'createdAt',
     ],
@@ -66,89 +66,104 @@ export const updateOrganisationMemberRole = async ({
   organisationId,
   membershipId,
   requestingUserId,
-  newRole,
+  newRoles,
 }) => {
-  if (!organisationId || !membershipId || !requestingUserId || !newRole) {
-    throw new AppError('All fields are required', 400);
-  }
-
   const allowedRoles = [
     'org_admin',
     'question_author',
     'reviewer',
-    'candidate',
   ];
 
-  if (!allowedRoles.includes(newRole)) {
-    throw new AppError('Invalid organisation role', 400);
+  if (
+    !Array.isArray(newRoles) ||
+    newRoles.length === 0 ||
+    newRoles.some((role) => !allowedRoles.includes(role))
+  ) {
+    throw new AppError('Invalid organisation roles', 400);
   }
 
-  return await Organisation.sequelize.transaction(async (transaction) => {
-    const adminMembership = await OrganisationMember.findOne({
-      where: {
-        organisationId,
-        userId: requestingUserId,
-        role: 'org_admin',
-        status: 'active',
-      },
-      transaction,
-    });
+  const uniqueRoles = [...new Set(newRoles)];
 
-    if (!adminMembership) {
-      throw new AppError(
-        'Only organisation administrators can change member roles',
-        403,
-      );
-    }
+  return await Organisation.sequelize.transaction(
+    async (transaction) => {
+      const organisation = await Organisation.findOne({
+        where: {
+          id: organisationId,
+          isActive: true,
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-    const targetMembership = await OrganisationMember.findOne({
-      where: {
-        id: membershipId,
-        organisationId,
-        status: 'active',
-      },
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
+      if (!organisation) {
+        throw new AppError('Organisation not found', 404);
+      }
 
-    if (!targetMembership) {
-      throw new AppError('Organisation member not found', 404);
-    }
-
-    if (
-      targetMembership.userId === requestingUserId &&
-      targetMembership.role === 'org_admin' &&
-      newRole !== 'org_admin'
-    ) {
-      const adminCount = await OrganisationMember.count({
+      const adminMembership = await OrganisationMember.findOne({
         where: {
           organisationId,
-          role: 'org_admin',
+          userId: requestingUserId,
+          roles: {
+            [Op.contains]: ['org_admin'],
+          },
           status: 'active',
         },
         transaction,
       });
 
-      if (adminCount <= 1) {
-        throw new AppError(
-          'You cannot remove the last organisation administrator',
-          400,
-        );
+      if (!adminMembership) {
+        throw new AppError('Permission denied', 403);
       }
-    }
 
-    await targetMembership.update({ role: newRole }, { transaction });
+      const targetMembership = await OrganisationMember.findOne({
+        where: {
+          id: membershipId,
+          organisationId,
+          status: 'active',
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-    return {
-      membershipId: targetMembership.id,
-      userId: targetMembership.userId,
-      organisationId: targetMembership.organisationId,
-      role: targetMembership.role,
-      status: targetMembership.status,
-    };
-  });
+      if (!targetMembership) {
+        throw new AppError('Member not found', 404);
+      }
+
+      if (
+        targetMembership.roles.includes('org_admin') &&
+        !uniqueRoles.includes('org_admin')
+      ) {
+        const adminCount = await OrganisationMember.count({
+          where: {
+            organisationId,
+            roles: {
+              [Op.contains]: ['org_admin'],
+            },
+            status: 'active',
+          },
+          transaction,
+        });
+
+        if (adminCount <= 1) {
+          throw new AppError('Cannot remove the last organisation administrator',400);
+        }
+      }
+
+      await targetMembership.update(
+        { roles: uniqueRoles },
+        { transaction },
+      );
+
+      return {
+        membershipId: targetMembership.id,
+        userId: targetMembership.userId,
+        organisationId: targetMembership.organisationId,
+        roles: targetMembership.roles,
+        status: targetMembership.status,
+      };
+    },
+  );
 };
-
 
 export const removeOrganisationMember = async ({
   organisationId,
@@ -160,6 +175,18 @@ export const removeOrganisationMember = async ({
   }
 
   return await Organisation.sequelize.transaction(async (transaction) => {
+    const organisation = await Organisation.findOne({
+      where: {
+        id: organisationId,
+        isActive: true,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!organisation) {
+      throw new AppError('Organisation not found', 404);
+    }
     const adminMembership = await OrganisationMember.findOne({
       where: {
         organisationId,
@@ -188,12 +215,14 @@ export const removeOrganisationMember = async ({
       throw new AppError('Organisation member not found', 404);
     }
 
-    if (targetMembership.role === 'org_admin') {
+    if (targetMembership.roles.includes('org_admin')) {
       const adminCount = await OrganisationMember.count({
         where: {
           organisationId,
-          role: 'org_admin',
           status: 'active',
+          roles: {
+            [Op.contains]: ['org_admin'],
+          },
         },
         transaction,
       });

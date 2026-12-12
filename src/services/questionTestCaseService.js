@@ -14,8 +14,8 @@ const canManageQuestions = async ({ organisationId, userId }) => {
       organisationId,
       userId,
       status: 'active',
-      role: {
-        [Op.in]: ['org_admin', 'question_author'],
+      roles: {
+        [Op.overlap]: ['org_admin', 'question_author'],
       },
     },
   });

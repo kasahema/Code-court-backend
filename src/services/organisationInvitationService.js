@@ -217,10 +217,7 @@ export const acceptOrganisationInvitation = async ({
     });
 
     if (!invitation) {
-      throw new AppError(
-        'Invalid or already used invitation',
-        404,
-      );
+      throw new AppError('Invalid or already used invitation',404);
     }
 
     if (invitation.expiresAt <= new Date()) {
@@ -248,10 +245,7 @@ export const acceptOrganisationInvitation = async ({
     });
 
     if (!organisation) {
-      throw new AppError(
-        'Organisation not found or inactive',
-        404,
-      );
+      throw new AppError('Organisation not found or inactive',404);
     }
 
     const existingMembership = await OrganisationMember.findOne({
@@ -263,17 +257,14 @@ export const acceptOrganisationInvitation = async ({
     });
 
     if (existingMembership) {
-      throw new AppError(
-        'You already have a membership in this organisation',
-        409,
-      );
+      throw new AppError('You already have a membership in this organisation',409);
     }
 
     const membership = await OrganisationMember.create(
       {
         userId: user.id,
         organisationId: organisation.id,
-        role: invitation.role,
+        roles: invitation.roles,
         status: 'active',
       },
       { transaction },
@@ -292,7 +283,7 @@ export const acceptOrganisationInvitation = async ({
       membership: {
         id: membership.id,
         organisationId: membership.organisationId,
-        role: membership.role,
+        roles: membership.roles,
         status: membership.status,
       },
       organisation: {

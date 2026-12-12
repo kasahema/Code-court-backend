@@ -6,11 +6,21 @@ export const sendOrganisationInvitationEmail = async ({
   email,
   organisationName,
   inviterName,
-  role,
+  roles,
   invitationToken,
 }) => {
+  const roleLabels = {
+    org_admin: 'Organisation Administrator',
+    question_author: 'Question Author',
+    reviewer: 'Reviewer',
+  };
+
+  const roleText = roles
+    .map((role) => roleLabels[role] || role)
+    .join(', ');
+
   const invitationLink =
-    `${config.clientUrl}/accept-invitation?token=${invitationToken}`;
+    `${config.client_url}/accept-invitation?token=${invitationToken}`;
 
   const mailOptions = {
     from: config.smtp.user,
@@ -21,7 +31,7 @@ Hello,
 
 ${inviterName} has invited you to join ${organisationName} on CodeCourt.
 
-Your assigned role: ${role}
+Your assigned role: ${roleText}
 
 To accept the invitation, open the following link:
 
@@ -44,8 +54,7 @@ export const sendAssessmentInvitationEmail = async ({
   assessment,
   organisationId,
 }) => {
-  const invitationLink =`${config.client_url}/assessments/${assessmentId}`;
-
+  const invitationLink = `${config.client_url}/candidate/assessments/${assessmentId}`;
   const mailOptions = ({
     from:config.smtp.user,
     to: email,

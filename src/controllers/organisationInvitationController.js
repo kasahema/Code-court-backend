@@ -6,13 +6,13 @@ import {
 export const createOrganisationInvitationController = async (req, res, next) => {
   try {
     const { organisationId } = req.params;
-    const { email, role } = req.body;
+    const { email, roles } = req.body;
 
     const result = await createOrganisationInvitation({
       organisationId,
       invitedByUserId: req.user.id,
       email,
-      role,
+      roles,
     });
 
     return res.status(201).json({

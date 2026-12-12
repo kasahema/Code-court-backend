@@ -22,8 +22,6 @@ app.use('/organisations', organisationRoutes);
 
 app.use('/organisations', questionRoutes);
 
-app.use('/organisations', questionTestCaseRoutes);
-
 app.use('/platform/questions', platformQuestionRoutes);
 
 app.use('/platform', platformQuestionTestCaseRoutes);
@@ -33,6 +31,9 @@ app.use('/organisations', assessmentRoutes);
 app.use('/organisations', assessmentQuestionRoutes);
 
 app.use('/organisations', assessmentInvitationRoutes);
+
+app.use('/organisations', questionTestCaseRoutes);
+
 app.use('/candidate/assessments', candidateAssessmentRoutes);
 
 app.use('/candidate/assessments', assessmentAttemptRoutes);

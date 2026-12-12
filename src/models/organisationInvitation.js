@@ -34,13 +34,26 @@ export const OrganisationInvitation = sequelize.define(
       },
     },
 
-    role: {
-      type: DataTypes.ENUM(
-        'org_admin',
-        'question_author',
-        'reviewer',
-      ),
+    roles: {
+      type: DataTypes.ARRAY(DataTypes.STRING),
       allowNull: false,
+      validate: {
+        isValidRoles(value) {
+          const allowedRoles = [
+            'org_admin',
+            'question_author',
+            'reviewer',
+          ];
+
+          if (
+            !Array.isArray(value) ||
+            value.length === 0 ||
+            value.some((role) => !allowedRoles.includes(role))
+          ) {
+            throw new Error('Invalid organisation roles');
+          }
+        },
+      },
     },
 
     tokenHash: {

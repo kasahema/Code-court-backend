@@ -12,6 +12,8 @@ export {
   getOrganisationQuestions,
   publishQuestion,
   deleteOrganisationQuestion,
+  getOrganisationQuestion,
+  updateOrganisationQuestion,
 } from './questionService.js';
 
 export {
@@ -36,12 +38,19 @@ export {
   deletePlatformTestCase,
 } from './platformQuestionTestCaseService.js';
 
-export {createAssessment, publishAssessment} from './assessmentService.js';
+export {
+  createAssessment,
+  publishAssessment,
+  getOrganisationAssessments,
+  getOrganisationAssessment,
+  updateOrganisationAssessment,
+} from './assessmentService.js';
 
 export {
   addQuestionToAssessment,
   getAssessmentQuestions,
   removeQuestionFromAssessment,
+  updateAssessmentQuestion,
 } from './assessmentQuestionService.js';
 
 export {

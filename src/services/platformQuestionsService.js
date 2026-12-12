@@ -35,6 +35,7 @@ export const getPlatformQuestions = async ({
 
   const { count, rows } = await Question.findAndCountAll({
     where,
+    distinct: true,
     attributes: [
       'id',
       'title',

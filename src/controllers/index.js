@@ -14,6 +14,8 @@ export {
   getOrganisationQuestionsController,
   publishQuestionController,
   deleteOrganisationQuestionController,
+  getOrganisationQuestionController,
+  updateOrganisationQuestionController,
 } from './questionController.js';
 
 export {
@@ -31,7 +33,6 @@ export {
   deleteQuestionTestCaseController,
 } from './questionTestCaseController.js';
 
-
 export {
   createPlatformTestCaseController,
   getPlatformTestCasesController,
@@ -39,12 +40,19 @@ export {
   deletePlatformTestCaseController,
 } from './platformQuestionTestCaseController.js';
 
-export {createAssessmentController, publishAssessmentController} from './assessmentController.js';
+export {
+  createAssessmentController,
+  publishAssessmentController,
+  getOrganisationAssessmentsController,
+  getOrganisationAssessmentController,
+  updateOrganisationAssessmentController,
+} from './assessmentController.js';
 
 export {
   addAssessmentQuestionController,
   getAssessmentQuestionsController,
   removeAssessmentQuestionController,
+  updateAssessmentQuestionController,
 } from './assessmentQuestionController.js';
 
 export {

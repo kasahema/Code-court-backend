@@ -24,7 +24,9 @@ const ensureOrganisationAdmin = async (organisationId, userId) => {
     where: {
       organisationId,
       userId,
-      role: 'org_admin',
+      roles: {
+        [Op.contains]:['org_admin'],
+      },
       status: 'active',
     },
   });
@@ -76,6 +78,12 @@ export const createAssessmentInvitation = async ({
 
   if (existingInvitation) {
     throw new AppError('This candidate has already been invited to the assessment',409);
+  }
+  if (new Date(assessment.closesAt) <= new Date()) {
+    throw new AppError(
+      'Cannot invite candidates to a closed assessment',
+      400,
+    );
   }
 
   await sendAssessmentInvitationEmail({

@@ -40,7 +40,7 @@ export const createOrganisation = async ({
       await OrganisationMember.create({
         userId: user.id,
         organisationId: organisation.id,
-        role: 'org_admin',
+        roles: ['org_admin'],
         status: 'active',
       }, { transaction });
 
@@ -54,7 +54,6 @@ export const createOrganisation = async ({
     throw error;
   }
 };
-
 
 export const getMyOrganisations = async (userId) => {
   const memberships = await OrganisationMember.findAll({
@@ -83,7 +82,7 @@ export const getMyOrganisations = async (userId) => {
 
   return memberships.map((membership) => ({
     membershipId: membership.id,
-    role: membership.role,
+    roles: membership.roles,
     organisation: membership.organisation,
   }));
 };

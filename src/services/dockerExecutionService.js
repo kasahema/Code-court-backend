@@ -26,7 +26,7 @@ const LANGUAGE_CONFIG = {
   },
 };
 
-const EXECUTION_TIMEOUT_MS = 150000;
+const EXECUTION_TIMEOUT_MS = 10000;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 
 const runProcess = ({

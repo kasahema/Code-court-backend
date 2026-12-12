@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticateUser } from '../middleware/authMiddleware.js';
 import validateMiddleware from '../middleware/validationMiddleware.js';
+import {authorizeOrganisationRoles} from '../middleware/roleMiddleware.js';
 import {
   createQuestionTestCaseSchema,
   updateQuestionTestCaseSchema,
@@ -15,6 +16,13 @@ import {
 const router = express.Router();
 
 router.use(authenticateUser);
+router.use(
+  '/:organisationId/questions/:questionId/test-cases',
+  authorizeOrganisationRoles(
+    'org_admin',
+    'question_author',
+  ),
+);
 
 router.post(
   '/:organisationId/questions/:questionId/test-cases',

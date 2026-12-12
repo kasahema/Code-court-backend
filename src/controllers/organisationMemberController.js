@@ -27,13 +27,13 @@ export const getOrganisationMembersController = async (req,res,next) => {
 export const updateOrganisationMemberRoleController = async ( req,res,next) => {
   try {
     const { organisationId, membershipId } = req.params;
-    const { newRole } = req.body;
+    const { newRoles } = req.body;
 
     const result = await updateOrganisationMemberRole({
       organisationId,
       membershipId,
       requestingUserId: req.user.id,
-      newRole,
+      newRoles,
     });
 
     return res.status(200).json({

@@ -3,6 +3,7 @@ import {
   addQuestionToAssessment,
   getAssessmentQuestions,
   removeQuestionFromAssessment,
+  updateAssessmentQuestion,
 } from '../services/index.js';
 
 export const addAssessmentQuestionController = async (req, res, next) => {
@@ -12,6 +13,7 @@ export const addAssessmentQuestionController = async (req, res, next) => {
       assessmentId: req.params.assessmentId,
       questionId: req.body.questionId,
       userId: req.user.id,
+      marks: req.body.marks,
     });
 
     return res.status(201).json({
@@ -57,6 +59,30 @@ export const removeAssessmentQuestionController = async (req,res,next) => {
       message: 'Question removed from assessment successfully',
       data: removedQuestion,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateAssessmentQuestionController = async (
+  req, res, next,
+) => {
+  try {
+    const assessmentQuestion = await updateAssessmentQuestion({
+      organisationId: req.params.organisationId,
+      assessmentId: req.params.assessmentId,
+      assessmentQuestionId: req.params.assessmentQuestionId,
+      userId: req.user.id,
+      marks: req.body.marks,
+      order: req.body.order,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Assessment question updated successfully',
+      data: assessmentQuestion,
+    });
+
   } catch (error) {
     next(error);
   }
