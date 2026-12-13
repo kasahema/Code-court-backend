@@ -17,24 +17,37 @@ export const createPlatformQuestionSchema = Joi.object({
 
   description: Joi.string().trim().min(1).required(),
 
-  difficulty: Joi.string().valid('easy', 'medium', 'hard').required(),
+  difficulty: Joi.string()
+    .valid('easy', 'medium', 'hard')
+    .required(),
 
   inputFormat: Joi.string().trim().min(1).required(),
 
   outputFormat: Joi.string().trim().min(1).required(),
 
-  constraints: Joi.string().allow(null).optional(),
+  constraints: Joi.string().trim().min(1).required(),
 
-  marks: Joi.number().integer().min(1).default(10),
+  marks: Joi.number()
+    .integer()
+    .min(1)
+    .max(2147483647)
+    .required(),
 
-  topicTags: Joi.array().items(Joi.string().trim().min(1)).default([]),
-
-  starterCodePython: Joi.string().allow('', null).optional(),
-
-  starterCodeJava: Joi.string().allow('', null).optional(),
+  topicTags: Joi.array()
+    .items(Joi.string().trim().min(1).max(255))
+    .unique()
+    .required(),
 
   supportedLanguages: Joi.array()
     .items(Joi.string().valid('python', 'java'))
     .min(1)
+    .unique()
     .required(),
 }).unknown(false);
+
+export const updatePlatformQuestionSchema =
+  createPlatformQuestionSchema;
+
+export const platformQuestionParamsSchema = Joi.object({
+  questionId: Joi.string().uuid().required(),
+});

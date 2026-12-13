@@ -78,6 +78,30 @@ export const getPlatformQuestions = async ({
   };
 };
 
+export const getAdminPlatformQuestions = async () => {
+  const questions = await Question.findAll({
+    where: {
+      visibility: 'public',
+      organisationId: null,
+    },
+    attributes: [
+      'id',
+      'title',
+      'difficulty',
+      'topicTags',
+      'supportedLanguages',
+      'marks',
+      'status',
+      'createdAt',
+    ],
+    order: [
+      ['createdAt', 'DESC'],
+    ],
+  });
+
+  return questions;
+};
+
 export const createPlatformQuestion = async ({
   userId,
   title,
@@ -88,19 +112,21 @@ export const createPlatformQuestion = async ({
   constraints,
   marks,
   topicTags,
+  supportedLanguages,
 }) => {
   const question = await Question.create({
     organisationId: null,
     createdByUserId: userId,
 
-    title,
-    description,
+    title: title.trim(),
+    description: description.trim(),
     difficulty,
-    inputFormat,
-    outputFormat,
-    constraints,
+    inputFormat: inputFormat.trim(),
+    outputFormat: outputFormat.trim(),
+    constraints: constraints.trim(),
     marks,
-    topicTags,
+    topicTags: topicTags.map((tag) => tag.trim()),
+    supportedLanguages,
 
     status: 'draft',
     visibility: 'public',
@@ -112,73 +138,76 @@ export const createPlatformQuestion = async ({
 export const publishPlatformQuestion = async ({
   questionId,
 }) => {
-  const question = await Question.findOne({
-    where: {
-      id: questionId,
-      organisationId: null,
-    },
-  });
+  return Question.sequelize.transaction(
+    async (transaction) => {
+      const question = await Question.findOne({
+        where: {
+          id: questionId,
+          organisationId: null,
+          visibility: 'public',
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-  if (!question) {
-    throw new AppError('Platform question not found', 404);
-  }
+      if (!question) {
+        throw new AppError('Platform question not found',404);
+      }
 
-  if (question.status !== 'draft') {
-    throw new AppError(
-      'Only draft questions can be published',
-      400,
-    );
-  }
+      if (question.status !== 'draft') {
+        throw new AppError('Only draft questions can be published',400);
+      }
 
-  const requiredFields = [
-    'title',
-    'description',
-    'inputFormat',
-    'outputFormat',
-  ];
+      const requiredFields = [
+        'title',
+        'description',
+        'inputFormat',
+        'outputFormat',
+        'constraints',
+      ];
 
-  for (const field of requiredFields) {
-    if (!question[field]?.trim()) {
-      throw new AppError(
-        `${field} is required before publishing`,
-        400,
+      for (const field of requiredFields) {
+        if (!question[field]?.trim()) {
+          throw new AppError(
+            `${field} is required before publishing`,
+            400,
+          );
+        }
+      }
+
+      const testCases = await QuestionTestCase.findAll({
+        where: { questionId },
+        attributes: ['id', 'type'],
+        transaction,
+      });
+
+      const hasVisibleCase = testCases.some(
+        (testCase) => testCase.type === 'visible',
       );
-    }
-  }
 
-  const testCases = await QuestionTestCase.findAll({
-    where: { questionId },
-    attributes: ['id', 'type'],
-  });
+      const hasHiddenCase = testCases.some(
+        (testCase) => testCase.type === 'hidden',
+      );
 
-  const hasVisibleCase = testCases.some(
-    (testCase) => testCase.type === 'visible',
+      if (!hasVisibleCase) {
+        throw new AppError('At least one visible test case is required',400);
+      }
+
+      if (!hasHiddenCase) {
+        throw new AppError(
+          'At least one hidden test case is required',
+          400,
+        );
+      }
+
+      await question.update(
+        { status: 'published' },
+        { transaction },
+      );
+
+      return question;
+    },
   );
-
-  const hasHiddenCase = testCases.some(
-    (testCase) => testCase.type === 'hidden',
-  );
-
-  if (!hasVisibleCase) {
-    throw new AppError(
-      'At least one visible test case is required',
-      400,
-    );
-  }
-
-  if (!hasHiddenCase) {
-    throw new AppError(
-      'At least one hidden test case is required',
-      400,
-    );
-  }
-
-  await question.update({
-    status: 'published',
-    visibility: 'public',
-  });
-
-  return question;
 };
 
 
@@ -249,4 +278,78 @@ export const getPlatformQuestionById = async (questionId) => {
   }
 
   return question;
+};
+
+export const getAdminPlatformQuestion = async ({
+  questionId,
+}) => {
+  const question = await Question.findOne({
+    where: {
+      id: questionId,
+      organisationId: null,
+      visibility: 'public',
+    },
+  });
+
+  if (!question) {
+    throw new AppError('Platform question not found', 404);
+  }
+
+  return question;
+};
+export const updatePlatformQuestion = async ({
+  questionId,
+  title,
+  description,
+  difficulty,
+  inputFormat,
+  outputFormat,
+  constraints,
+  marks,
+  topicTags,
+  supportedLanguages,
+}) => {
+  return Question.sequelize.transaction(
+    async (transaction) => {
+      const question = await Question.findOne({
+        where: {
+          id: questionId,
+          organisationId: null,
+          visibility: 'public',
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!question) {
+        throw new AppError(
+          'Platform question not found',
+          404,
+        );
+      }
+
+      if (question.status !== 'draft') {
+        throw new AppError(
+          'Only draft questions can be edited',
+          400,
+        );
+      }
+
+      await question.update({
+        title: title.trim(),
+        description: description.trim(),
+        difficulty,
+        inputFormat: inputFormat.trim(),
+        outputFormat: outputFormat.trim(),
+        constraints: constraints.trim(),
+        marks,
+        topicTags: topicTags.map((tag) => tag.trim()),
+        supportedLanguages,
+      }, {
+        transaction,
+      });
+
+      return question;
+    },
+  );
 };

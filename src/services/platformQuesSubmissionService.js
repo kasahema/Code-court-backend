@@ -1,18 +1,14 @@
-
 import { Op } from 'sequelize';
-import {
-  Question,
-  QuestionTestCase,
-  Submission,
-} from '../models/index.js';
-import { executeSourceCode } from './dockerExecutionService.js';
+import { Question, QuestionTestCase, Submission } from '../models/index.js';
+import { executeTestCases } from './dockerExecutionService.js';
 
 const SUPPORTED_LANGUAGES = ['python', 'java'];
 
 const normalizeOutput = (output) => {
   return String(output ?? '')
     .replace(/\r\n/g, '\n')
-    .trim();
+    .replace(/\r/g, '\n')
+    .trimEnd();
 };
 
 const getSubmissionStatus = (results) => {
@@ -75,13 +71,7 @@ export const submitPlatformQuesCode = async ({
         [Op.in]: ['visible', 'hidden'],
       },
     },
-    attributes: [
-      'id',
-      'input',
-      'expectedOutput',
-      'order',
-      'type',
-    ],
+    attributes: ['id', 'input', 'expectedOutput', 'order', 'type'],
     order: [['order', 'ASC']],
   });
 
@@ -90,13 +80,15 @@ export const submitPlatformQuesCode = async ({
   }
 
   const executionResults = [];
+  const executions = await executeTestCases({
+    language,
+    sourceCode,
+    testCases,
+  });
 
-  for (const testCase of testCases) {
-    const execution = await executeSourceCode({
-      language,
-      sourceCode,
-      input: testCase.input ?? '',
-    });
+  for (let i = 0; i < testCases.length; i++) {
+    const testCase = testCases[i];
+    const execution = executions[i];
 
     let resultStatus;
 
@@ -107,9 +99,7 @@ export const submitPlatformQuesCode = async ({
       const expectedOutput = normalizeOutput(testCase.expectedOutput);
 
       resultStatus =
-        actualOutput === expectedOutput
-          ? 'passed'
-          : 'wrong_answer';
+        actualOutput === expectedOutput ? 'passed' : 'wrong_answer';
     }
 
     if (testCase.type === 'visible') {
@@ -134,7 +124,8 @@ export const submitPlatformQuesCode = async ({
   }
 
   const passedTestCases = executionResults.filter(
-    (result) => result.status === 'passed').length;
+    (result) => result.status === 'passed',
+  ).length;
 
   const failedTestCases = executionResults.length - passedTestCases;
 
@@ -165,16 +156,12 @@ export const submitPlatformQuesCode = async ({
   };
 };
 
-
 export const getPlatformQuesSubmissionHistory = async ({
   userId,
   questionId,
 }) => {
-
   if (!userId || !questionId) {
-    throw new Error(
-      `Missing IDs: userId=${userId}, questionId=${questionId}`,
-    );
+    throw new Error(`Missing IDs: userId=${userId}, questionId=${questionId}`);
   }
   const question = await Question.findOne({
     where: {
@@ -185,7 +172,6 @@ export const getPlatformQuesSubmissionHistory = async ({
     },
     attributes: ['id'],
   });
-
 
   if (!question) {
     throw new Error('Public question not found');
@@ -211,12 +197,10 @@ export const getPlatformQuesSubmissionHistory = async ({
   return submissions;
 };
 
-
 export const getPlatfornQuesSubmissionDetails = async ({
   userId,
   submissionId,
 }) => {
-
   if (!userId || !submissionId) {
     throw new Error(
       `Missing IDs: userId=${userId}, submissionId=${submissionId}`,

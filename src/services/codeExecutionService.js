@@ -7,8 +7,7 @@ import {
   QuestionTestCase,
 } from '../models/index.js';
 import AppError from '../utils/AppError.js';
-import { executeSourceCode } from './dockerExecutionService.js';
-
+import { executeSourceCode, executeTestCases } from './dockerExecutionService.js';
 
 const normalizeOutput = (output) => {
   return output
@@ -16,7 +15,6 @@ const normalizeOutput = (output) => {
     .replace(/\r/g, '\n')
     .trimEnd();
 };
-
 
 export const runAssessmentCode = async ({
   assessmentId,
@@ -110,13 +108,15 @@ export const runAssessmentCode = async ({
   }
 
   const results = [];
+  const executions = await executeTestCases({
+    language,
+    sourceCode,
+    testCases,
+  });
 
-  for (const testCase of testCases) {
-    const execution = await executeSourceCode({
-      language,
-      sourceCode,
-      input: testCase.input,
-    });
+  for (let i = 0; i < testCases.length; i++) {
+    const testCase = testCases[i];
+    const execution = executions[i];
 
     let codeStatus = execution.status;
 
@@ -210,13 +210,15 @@ export const runPracticeCode = async ({
   }
 
   const results = [];
+  const executions = await executeTestCases({
+    language,
+    sourceCode,
+    testCases,
+  });
 
-  for (const testCase of testCases) {
-    const execution = await executeSourceCode({
-      language,
-      sourceCode,
-      input: testCase.input ?? '',
-    });
+  for (let i = 0; i < testCases.length; i++) {
+    const testCase = testCases[i];
+    const execution = executions[i];
 
     let status = execution.status;
 

@@ -13,6 +13,7 @@ import assessmentAttemptRoutes from './assessmentAttemptRoutes.js';
 import codeExecutionRoutes from './codeExecutionRoutes.js';
 import platformQuesSubmissionRoutes from './platformQuesSubmissionRoutes.js';
 import assessmentSubmissionRoutes from './assessmentSubmissionRoutes.js';
+import platformDashboardRoutes from './platformDashboardRoutes.js';
 
 const app = express();
 
@@ -43,5 +44,5 @@ app.use('/candidate/assessments', codeExecutionRoutes);
 app.use('/candidate/assessments',assessmentSubmissionRoutes);
 
 app.use('/candidate/practice', platformQuesSubmissionRoutes);
-
+app.use('/platform/dashboard', platformDashboardRoutes);
 export default app;

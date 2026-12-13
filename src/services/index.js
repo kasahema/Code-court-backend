@@ -22,6 +22,9 @@ export {
   publishPlatformQuestion,
   deletePlatformQuestion,
   getPlatformQuestionById,
+  getAdminPlatformQuestions,
+  updatePlatformQuestion,
+  getAdminPlatformQuestion,
 } from './platformQuestionsService.js';
 
 export {
@@ -79,3 +82,5 @@ export {
 } from './platformQuesSubmissionService.js';
 
 export {runAssessmentCode, runPracticeCode} from './codeExecutionService.js';
+
+export {getPlatformDashboard} from './platformDashboardService.js';

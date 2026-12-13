@@ -4,6 +4,9 @@ import {
   publishPlatformQuestion,
   deletePlatformQuestion,
   getPlatformQuestionById,
+  getAdminPlatformQuestions,
+  getAdminPlatformQuestion,
+  updatePlatformQuestion,
 } from '../services/index.js';
 
 export const getPlatformQuestionsController = async (req, res, next) => {
@@ -89,6 +92,65 @@ export const getPlatformQuestionByIdController = async (
       success: true,
       data: question,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminPlatformQuestionsController = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const questions = await getAdminPlatformQuestions();
+
+    return res.status(200).json({
+      success: true,
+      data: questions,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminPlatformQuestionController = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const question = await getAdminPlatformQuestion({
+      questionId: req.params.questionId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: question,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+export const updatePlatformQuestionController = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const question = await updatePlatformQuestion({
+      ...req.body,
+      questionId: req.params.questionId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Platform question updated successfully',
+      data: question,
+    });
+
   } catch (error) {
     next(error);
   }

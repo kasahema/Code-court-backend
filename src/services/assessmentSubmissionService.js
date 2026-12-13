@@ -1,5 +1,6 @@
 import AppError from '../utils/AppError.js';
-import { executeSourceCode } from './dockerExecutionService.js';
+import logger from '../utils/logger.js';
+import { executeTestCases } from './dockerExecutionService.js';
 
 const normalizeOutput = (output = '') => {
   return String(output)
@@ -15,12 +16,12 @@ const getExecutionStatus = (execution, expectedOutput) => {
       ? 'passed'
       : 'wrong_answer';
   }
-
   if (
     [
       'runtime_error',
       'time_limit_exceeded',
       'output_limit_exceeded',
+      'not_run',
     ].includes(execution.status)
   ) {
     return execution.status;
@@ -53,66 +54,43 @@ export const executeQuestion = async ({
   testCases,
 }) => {
   const results = [];
-  let stopped = false;
 
-  for (const testCase of testCases) {
-    if (stopped) {
-      results.push({
-        testCaseId: testCase.id,
-        order: testCase.order,
-        type: testCase.type,
-        codeStatus: 'not_run',
-      });
+  let executions;
 
-      continue;
-    }
+  try {
+    executions = await executeTestCases({
+      language: answer.language,
+      sourceCode: answer.sourceCode,
+      testCases,
+    });
+  } catch(error) {
+    logger.error('Assessment execution failed:', error);
+    throw new AppError(
+      'Code execution service is unavailable. Please try again.',
+      503,
+    );
+  }
 
-    let execution;
-
-    try {
-      execution = await executeSourceCode({
-        language: answer.language,
-        sourceCode: answer.sourceCode,
-        input: testCase.input ?? '',
-      });
-    } catch {
-      throw new AppError(
-        'Code execution service is unavailable. Please try again.',
-        503,
-      );
-    }
+  for (let i = 0; i < testCases.length; i++) {
+    const testCase = testCases[i];
+    const execution = executions[i];
 
     const codeStatus = getExecutionStatus(
       execution,
       testCase.expectedOutput,
     );
 
-    if (
-      codeStatus === 'time_limit_exceeded' ||
-      codeStatus === 'output_limit_exceeded'
-    ) {
-      stopped = true;
-    }
+    results.push({
+      testCaseId: testCase.id,
+      order: testCase.order,
+      type: testCase.type,
+      input: testCase.input,
+      expectedOutput: testCase.expectedOutput,
+      actualOutput: execution.output ?? '',
+      error: execution.error ?? null,
+      codeStatus,
+    });
 
-    if (testCase.type === 'visible') {
-      results.push({
-        testCaseId: testCase.id,
-        order: testCase.order,
-        type: 'visible',
-        input: testCase.input,
-        expectedOutput: testCase.expectedOutput,
-        actualOutput: execution.output ?? '',
-        error: execution.error ?? null,
-        codeStatus,
-      });
-    } else {
-      results.push({
-        testCaseId: testCase.id,
-        order: testCase.order,
-        type: 'hidden',
-        codeStatus,
-      });
-    }
   }
 
   const passedTestCases = results.filter(

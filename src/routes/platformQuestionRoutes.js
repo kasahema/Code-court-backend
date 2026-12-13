@@ -5,6 +5,8 @@ import {authorizeRoles} from '../middleware/roleMiddleware.js';
 import {
   getPlatformQuestionsQuerySchema,
   createPlatformQuestionSchema,
+  updatePlatformQuestionSchema,
+  platformQuestionParamsSchema,
 } from '../validators/platformQuestionValidator.js';
 
 import {
@@ -13,6 +15,9 @@ import {
   publishPlatformQuestionController,
   deletePlatformQuestionController,
   getPlatformQuestionByIdController,
+  getAdminPlatformQuestionsController,
+  getAdminPlatformQuestionController,
+  updatePlatformQuestionController,
 } from '../controllers/index.js';
 
 const router = express.Router();
@@ -32,6 +37,32 @@ router.post(
   createPlatformQuestionController,
 );
 
+router.get(
+  '/admin',
+  authorizeRoles('platform_admin'),
+  getAdminPlatformQuestionsController,
+);
+
+router.get(
+  '/admin/:questionId',
+  authorizeRoles('platform_admin'),
+  validateMiddleware(
+    platformQuestionParamsSchema,
+    'params',
+  ),
+  getAdminPlatformQuestionController,
+);
+
+router.patch(
+  '/admin/:questionId',
+  authorizeRoles('platform_admin'),
+  validateMiddleware(
+    platformQuestionParamsSchema,
+    'params',
+  ),
+  validateMiddleware(updatePlatformQuestionSchema),
+  updatePlatformQuestionController,
+);
 router.patch(
   '/:questionId/publish',
   authorizeRoles('platform_admin'),

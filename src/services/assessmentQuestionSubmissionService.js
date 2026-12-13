@@ -1,6 +1,7 @@
 
 import { sequelize } from '../connection/database.js';
-
+import logger from '../utils/logger.js';
+import AppError from '../utils/AppError.js';
 import {
   Assessment,
   AssessmentAttempt,
@@ -9,9 +10,6 @@ import {
   Question,
   QuestionTestCase,
 } from '../models/index.js';
-
-import AppError from '../utils/AppError.js';
-
 import { executeQuestion } from './assessmentSubmissionService.js';
 
 export const submitAssessmentQuestion = async ({
@@ -157,9 +155,16 @@ export const submitAssessmentQuestion = async ({
       evaluatedAt: new Date(),
     });
 
-  } catch {
+  } catch(error) {
     await submission.update({
       judgingStatus: 'failed',
+    });
+
+    logger.error('Assessment question judging failed:', {
+      submissionId: submission.id,
+      assessmentQuestionId,
+      error: error.message,
+      stack: error.stack,
     });
 
     return {

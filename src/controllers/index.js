@@ -24,6 +24,9 @@ export {
   createPlatformQuestionController,
   deletePlatformQuestionController,
   getPlatformQuestionByIdController,
+  getAdminPlatformQuestionsController,
+  getAdminPlatformQuestionController,
+  updatePlatformQuestionController,
 } from './platformQuestionsController.js';
 
 export {
@@ -85,8 +88,11 @@ export {
   getPlatformQuesSubmissionDetailsController,
 } from './platformQuesSubmissionController.js';
 
-
 export {
   runAssessmentCodeController,
   runPracticeCodeController,
 } from './codeExecutionController.js';
+
+export {
+  getPlatformDashboardController,
+} from './platformDashboardController.js';
