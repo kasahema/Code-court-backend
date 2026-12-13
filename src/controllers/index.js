@@ -96,3 +96,20 @@ export {
 export {
   getPlatformDashboardController,
 } from './platformDashboardController.js';
+
+export {
+  getPlatformOrganisationsController,
+  getPlatformOrganisationDetailsController,
+  updatePlatformOrganisationStatusController,
+} from './platformOrganisationController.js';
+
+export {
+  getPlatformUsersController,
+  getPlatformUserDetailsController,
+  updatePlatformUserStatusController,
+} from './platformUserController.js';
+
+export {
+  getReviewAssessmentsController,
+  getAssessmentCandidatesController,
+} from './reviewer/reviewerController.js';

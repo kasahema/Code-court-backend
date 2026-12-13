@@ -84,3 +84,16 @@ export {
 export {runAssessmentCode, runPracticeCode} from './codeExecutionService.js';
 
 export {getPlatformDashboard} from './platformDashboardService.js';
+
+export {getPlatformOrganisations, getPlatformOrganisationDetails, updatePlatformOrganisationStatus} from './platformOrganisationService.js';
+
+export {
+  getPlatformUsers,
+  getPlatformUserDetails,
+  updatePlatformUserStatus,
+} from './platformUserService.js';
+
+export {
+  getReviewAssessments,
+  getAssessmentCandidates,
+} from './reviewer/reviewerService.js';

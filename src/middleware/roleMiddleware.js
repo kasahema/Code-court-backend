@@ -46,7 +46,7 @@ export const authorizeOrganisationRoles = (...allowedRoles) => {
       });
 
       if (!organisation) {
-        throw new AppError('Organisation not found', 404);
+        throw new AppError('Organisation is unavailable or inactive', 404);
       }
 
       const membership = await OrganisationMember.findOne({

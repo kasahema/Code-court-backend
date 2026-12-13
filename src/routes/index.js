@@ -14,6 +14,9 @@ import codeExecutionRoutes from './codeExecutionRoutes.js';
 import platformQuesSubmissionRoutes from './platformQuesSubmissionRoutes.js';
 import assessmentSubmissionRoutes from './assessmentSubmissionRoutes.js';
 import platformDashboardRoutes from './platformDashboardRoutes.js';
+import platformOrganisationRoutes from './platformOrganisationRoutes.js';
+import platformUserRoutes from './platformUserRoutes.js';
+import reviewerRoutes from './reviewerRoutes.js';
 
 const app = express();
 
@@ -44,5 +47,13 @@ app.use('/candidate/assessments', codeExecutionRoutes);
 app.use('/candidate/assessments',assessmentSubmissionRoutes);
 
 app.use('/candidate/practice', platformQuesSubmissionRoutes);
+
 app.use('/platform/dashboard', platformDashboardRoutes);
+
+app.use('/platform/organisations',platformOrganisationRoutes);
+
+app.use('/platform/users', platformUserRoutes);
+
+app.use('/organisations', reviewerRoutes);
+
 export default app;
