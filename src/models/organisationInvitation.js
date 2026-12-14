@@ -66,8 +66,6 @@ export const OrganisationInvitation = sequelize.define(
       type: DataTypes.ENUM(
         'pending',
         'accepted',
-        'declined',
-        'revoked',
         'expired',
       ),
       allowNull: false,

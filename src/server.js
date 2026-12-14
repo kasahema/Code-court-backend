@@ -3,23 +3,21 @@ import app from './app.js';
 import { config } from '../config/config.js';
 import {sequelize} from './connection/database.js';
 import './models/index.js';
-import { startAssessmentExpiryWorker } from './workers/assessmentExpiryWorker.js';
+import logger from './utils/logger.js';
 
 const startServer = async () => {
   try {
     await sequelize.authenticate();
     await sequelize.sync({ alter: true });
 
-    console.log('Database connected successfully');
-
-    startAssessmentExpiryWorker();
+    logger.info('Database connected successfully');
 
     app.listen(config.port, () => {
-      console.log(`CodeCourt server running on port ${config.port}`);
+      logger.info(`CodeCourt server running on port ${config.port}`);
     });
 
   } catch (error) {
-    console.error('Failed to start server:', error.message);
+    logger.error('Failed to start server:', error.message);
   }
 };
 

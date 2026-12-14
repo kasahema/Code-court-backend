@@ -1,18 +1,23 @@
-import { Question, QuestionTestCase } from '../models/index.js';
+import { Question, QuestionTestCase, Submission } from '../models/index.js';
 import { Op } from 'sequelize';
 import AppError from '../utils/AppError.js';
 
 export const getPlatformQuestions = async ({
+  userId,
   search,
   difficulty,
   topic,
   page = 1,
   limit = 10,
 }) => {
-  const where = {
+  const publicQuestionWhere = {
     status: 'published',
     visibility: 'public',
-    organisationId:null,
+    organisationId: null,
+  };
+
+  const where = {
+    ...publicQuestionWhere,
   };
 
   if (search) {
@@ -33,42 +38,83 @@ export const getPlatformQuestions = async ({
 
   const offset = (page - 1) * limit;
 
-  const { count, rows } = await Question.findAndCountAll({
-    where,
-    distinct: true,
-    attributes: [
-      'id',
-      'title',
-      'description',
-      'difficulty',
-      'topicTags',
-      'marks',
-      'inputFormat',
-      'outputFormat',
-      'constraints',
-    ],
-    include: [
-      {
-        model: QuestionTestCase,
-        as: 'testCases',
-        where: {
-          type: 'visible',
+  const [
+    { count, rows },
+    acceptedSubmissions,
+  ] = await Promise.all([
+    Question.findAndCountAll({
+      where,
+      distinct: true,
+      attributes: [
+        'id',
+        'title',
+        'description',
+        'difficulty',
+        'topicTags',
+        'marks',
+        'inputFormat',
+        'outputFormat',
+        'constraints',
+        'createdAt',
+      ],
+      include: [
+        {
+          model: QuestionTestCase,
+          as: 'testCases',
+          where: {
+            type: 'visible',
+          },
+          attributes: [
+            'id',
+            'input',
+            'expectedOutput',
+            'order',
+          ],
+          required: false,
         },
-        attributes: [
-          'id',
-          'input',
-          'expectedOutput',
-          'order',
-        ],
-        required: false,
+      ],
+      order: [
+        ['createdAt', 'DESC'],
+        ['id', 'ASC'],
+      ],
+      limit,
+      offset,
+    }),
+
+    Submission.findAll({
+      where: {
+        userId,
+        status: 'accepted',
       },
-    ],
-    limit,
-    offset,
+      attributes: ['questionId'],
+      group: ['questionId'],
+      raw: true,
+    }),
+  ]);
+
+  const solvedQuestionIds = new Set(
+    acceptedSubmissions.map(
+      (submission) => submission.questionId,
+    ),
+  );
+
+  const questions = rows.map((question) => ({
+    ...question.toJSON(),
+    isSolved: solvedQuestionIds.has(question.id),
+  }));
+
+  const solvedQuestions = await Question.count({
+    where: {
+      ...publicQuestionWhere,
+      id: {
+        [Op.in]: [...solvedQuestionIds],
+      },
+    },
   });
 
   return {
-    questions: rows,
+    questions,
+    solvedQuestions,
     pagination: {
       totalQuestions: count,
       currentPage: page,

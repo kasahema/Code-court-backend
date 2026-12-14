@@ -191,7 +191,9 @@ export const removeOrganisationMember = async ({
       where: {
         organisationId,
         userId: requestingUserId,
-        role: 'org_admin',
+        roles: {
+          [Op.contains]: ['org_admin'],
+        },
         status: 'active',
       },
       transaction,

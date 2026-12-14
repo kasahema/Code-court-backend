@@ -1,10 +1,6 @@
+import logger from '../utils/logger.js';
 import { spawn } from 'node:child_process';
-import {
-  mkdtemp,
-  writeFile,
-  rm,
-  chmod,
-} from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, chmod } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,11 +10,7 @@ const LANGUAGE_CONFIG = {
     image: 'python:3.12-slim',
     filename: 'main.py',
     compileCommand: null,
-    runCommand: [
-      'python',
-      '-B',
-      '/workspace/main.py',
-    ],
+    runCommand: ['python', '-B', '/workspace/main.py'],
   },
 
   java: {
@@ -48,12 +40,7 @@ const EXECUTION_TIMEOUT_MS = 5000;
 const CLEANUP_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 
-// Execute a Docker CLI command.
-const runProcess = ({
-  args,
-  input = '',
-  timeoutMs,
-}) => {
+const runProcess = ({ args, input = '', timeoutMs }) => {
   return new Promise((resolve, reject) => {
     const docker = spawn('docker', args, {
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -126,12 +113,7 @@ const runProcess = ({
   });
 };
 
-// Create and start one container per submission.
-const startContainer = async ({
-  containerName,
-  workspace,
-  config,
-}) => {
+const startContainer = async ({ containerName, workspace, config }) => {
   const dockerArgs = [
     'run',
     '--detach',
@@ -182,44 +164,25 @@ const startContainer = async ({
     timeoutMs: CONTAINER_TIMEOUT_MS,
   });
 
-  if (
-    result.timedOut ||
-    result.outputLimitExceeded ||
-    result.exitCode !== 0
-  ) {
-    console.error('Container startup failed:', result.stderr);
+  if (result.timedOut || result.outputLimitExceeded || result.exitCode !== 0) {
+    logger.error('Container startup failed:', result.stderr);
 
     throw new Error('Failed to start execution container');
   }
 };
 
-// Compile source code once.
-// Python does not require this compilation stage.
-const compileSourceCode = async ({
-  containerName,
-  config,
-}) => {
+const compileSourceCode = async ({ containerName, config }) => {
   if (!config.compileCommand) {
     return null;
   }
 
   return runProcess({
-    args: [
-      'exec',
-      '--user=1001:1001',
-      containerName,
-      ...config.compileCommand,
-    ],
+    args: ['exec', '--user=1001:1001', containerName, ...config.compileCommand],
     timeoutMs: COMPILATION_TIMEOUT_MS,
   });
 };
 
-// Execute one test case inside the existing container.
-const executeInContainer = async ({
-  containerName,
-  config,
-  input,
-}) => {
+const executeInContainer = async ({ containerName, config, input }) => {
   const result = await runProcess({
     args: [
       'exec',
@@ -263,26 +226,18 @@ const executeInContainer = async ({
   };
 };
 
-// Destroy the container and its running processes.
 const removeContainer = async (containerName) => {
   const result = await runProcess({
-    args: [
-      'rm',
-      '-f',
-      containerName,
-    ],
+    args: ['rm', '-f', containerName],
     timeoutMs: CLEANUP_TIMEOUT_MS,
   });
 
   if (
     result.timedOut ||
     result.outputLimitExceeded ||
-    (
-      result.exitCode !== 0 &&
-      !result.stderr.includes('No such container')
-    )
+    (result.exitCode !== 0 && !result.stderr.includes('No such container'))
   ) {
-    console.error('Container cleanup failed:', {
+    logger.error('Container cleanup failed:', {
       containerName,
       error: result.stderr,
     });
@@ -291,12 +246,7 @@ const removeContainer = async (containerName) => {
   }
 };
 
-// Execute multiple test cases using a single container.
-export const executeTestCases = async ({
-  language,
-  sourceCode,
-  testCases,
-}) => {
+export const executeTestCases = async ({ language, sourceCode, testCases }) => {
   const config = LANGUAGE_CONFIG[language];
 
   if (!Object.hasOwn(LANGUAGE_CONFIG, language)) {
@@ -311,27 +261,16 @@ export const executeTestCases = async ({
     return [];
   }
 
-  const startTime = Date.now();
-
-  const workspace = await mkdtemp(
-    path.join(os.tmpdir(), 'codecourt-'),
-  );
+  const workspace = await mkdtemp(path.join(os.tmpdir(), 'codecourt-'));
 
   const containerName = `codecourt-${randomUUID()}`;
 
   try {
     await chmod(workspace, 0o755);
 
-    await writeFile(
-      path.join(workspace, config.filename),
-      sourceCode,
-      {
-        mode: 0o444,
-      },
-    );
-
-    // Step 1: Start container once.
-    const containerStartTime = Date.now();
+    await writeFile(path.join(workspace, config.filename), sourceCode, {
+      mode: 0o444,
+    });
 
     await startContainer({
       containerName,
@@ -339,12 +278,6 @@ export const executeTestCases = async ({
       config,
     });
 
-    console.log('Container startup time:', {
-      containerName,
-      durationMs: Date.now() - containerStartTime,
-    });
-
-    // Step 2: Compile Java once.
     const compilationStartTime = Date.now();
 
     const compilation = await compileSourceCode({
@@ -353,7 +286,7 @@ export const executeTestCases = async ({
     });
 
     if (compilation) {
-      console.log('Compilation time:', {
+      logger.log('Compilation time:', {
         containerName,
         durationMs: Date.now() - compilationStartTime,
       });
@@ -379,7 +312,6 @@ export const executeTestCases = async ({
       }
     }
 
-    // Step 3: Execute all test cases sequentially.
     const results = [];
     let stopped = false;
 
@@ -396,8 +328,6 @@ export const executeTestCases = async ({
         continue;
       }
 
-      const executionStartTime = Date.now();
-
       const execution = await executeInContainer({
         containerName,
         config,
@@ -406,15 +336,6 @@ export const executeTestCases = async ({
 
       results.push(execution);
 
-      console.log('Test case execution:', {
-        containerName,
-        testCase: i + 1,
-        status: execution.status,
-        durationMs: Date.now() - executionStartTime,
-      });
-
-      // Do not reuse the container after a timeout
-      // or output limit violation.
       if (
         execution.status === 'time_limit_exceeded' ||
         execution.status === 'output_limit_exceeded'
@@ -425,7 +346,6 @@ export const executeTestCases = async ({
 
     return results;
   } finally {
-    // Step 4: Always attempt container and workspace cleanup.
     try {
       await removeContainer(containerName);
     } finally {
@@ -433,23 +353,11 @@ export const executeTestCases = async ({
         recursive: true,
         force: true,
       });
-
-      console.log('Total execution time:', {
-        containerName,
-        language,
-        totalTestCases: testCases.length,
-        durationMs: Date.now() - startTime,
-      });
     }
   }
 };
 
-// Backward compatibility for single-input execution.
-export const executeSourceCode = async ({
-  language,
-  sourceCode,
-  input,
-}) => {
+export const executeSourceCode = async ({ language, sourceCode, input }) => {
   const results = await executeTestCases({
     language,
     sourceCode,

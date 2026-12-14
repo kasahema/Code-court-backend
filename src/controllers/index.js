@@ -7,6 +7,7 @@ export {
 
 export {getOrganisationMembersController,
   updateOrganisationMemberRoleController,
+  removeOrganisationMemberController,
 } from './organisationMemberController.js';
 
 export {

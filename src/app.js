@@ -5,7 +5,6 @@ import { errorHandler } from './middleware/errorMiddleware.js';
 import requestLogger from './middleware/requestLogger.js';
 import routes from './routes/index.js';
 
-
 const app = express();
 
 app.use(cors());

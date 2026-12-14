@@ -9,15 +9,34 @@ import {
   updatePlatformQuestion,
 } from '../services/index.js';
 
-export const getPlatformQuestionsController = async (req, res, next) => {
+export const getPlatformQuestionsController = async (
+  req,
+  res,
+  next,
+) => {
   try {
+    const {
+      search,
+      difficulty,
+      topic,
+      page = 1,
+      limit = 10,
+    } = req.query;
+
     const result = await getPlatformQuestions({
-      ...req.query,
+      userId: req.user.id,
+      search,
+      difficulty,
+      topic,
+      page: Number(page),
+      limit: Number(limit),
     });
 
     return res.status(200).json({
       success: true,
+      message: 'Practice questions fetched successfully',
       data: result.questions,
+      solvedQuestions: result.solvedQuestions,
       pagination: result.pagination,
     });
   } catch (error) {

@@ -7,6 +7,7 @@ import {
   acceptOrganisationInvitationController,
   getOrganisationMembersController,
   updateOrganisationMemberRoleController,
+  removeOrganisationMemberController,
 } from '../controllers/index.js';
 
 import {authenticateUser} from '../middleware/authMiddleware.js';
@@ -54,4 +55,7 @@ router.patch(
   updateOrganisationMemberRoleController,
 );
 
+router.delete('/:organisationId/members/:membershipId',
+  removeOrganisationMemberController,
+);
 export default router;
