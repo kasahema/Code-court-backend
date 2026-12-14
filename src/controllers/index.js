@@ -112,4 +112,11 @@ export {
 export {
   getReviewAssessmentsController,
   getAssessmentCandidatesController,
+  getAssessmentIntegrityEventsController,
+  getCandidateReviewController,
+  updateReviewerNotesController,
 } from './reviewer/reviewerController.js';
+
+export {
+  recordIntegrityEventController,
+} from './assessmentIntegrityController.js';

@@ -54,6 +54,21 @@ const Assessment = sequelize.define(
       allowNull: false,
       defaultValue: [],
     },
+    restrictClipboard: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    trackTabVisibility: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    warnOnTabReturn: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
     status: {
       type: DataTypes.ENUM('draft', 'published', 'archived'),
       allowNull: false,

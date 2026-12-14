@@ -11,6 +11,7 @@ import AssessmentAttempt from './assessmentAttempt.js';
 import AssessmentAnswer from './assessmentAnswer.js';
 import Submission from './plaformQuesSubmission.js';
 import AssessmentQuestionSubmission from './assessmentQuestionSubmission.js';
+import AssessmentIntegrityEvent from './assessmentIntegrityEvent.js';
 
 User.hasMany(OrganisationMember, {
   foreignKey: 'userId',
@@ -266,6 +267,29 @@ AssessmentQuestionSubmission.belongsTo(
     as: 'assessmentQuestion',
   },
 );
+AssessmentAttempt.hasMany(AssessmentIntegrityEvent, {
+  foreignKey: 'attemptId',
+  as: 'integrityEvents',
+  onDelete: 'RESTRICT',
+});
+
+AssessmentIntegrityEvent.belongsTo(AssessmentAttempt, {
+  foreignKey: 'attemptId',
+  as: 'attempt',
+  onDelete: 'RESTRICT',
+});
+
+AssessmentQuestion.hasMany(AssessmentIntegrityEvent, {
+  foreignKey: 'assessmentQuestionId',
+  as: 'integrityEvents',
+  onDelete: 'RESTRICT',
+});
+
+AssessmentIntegrityEvent.belongsTo(AssessmentQuestion, {
+  foreignKey: 'assessmentQuestionId',
+  as: 'assessmentQuestion',
+  onDelete: 'RESTRICT',
+});
 
 export {
   User,
@@ -281,4 +305,5 @@ export {
   AssessmentAnswer,
   Submission,
   AssessmentQuestionSubmission,
+  AssessmentIntegrityEvent,
 };

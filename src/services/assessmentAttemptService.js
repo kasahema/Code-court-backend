@@ -143,7 +143,11 @@ export const getCandidateAssessmentDetails = async ({
         startedAt: attempt.startedAt,
         deadlineAt: attempt.deadlineAt,
       }: null,
+    restrictClipboard: assessment.restrictClipboard,
+    trackTabVisibility: assessment.trackTabVisibility,
+    warnOnTabReturn: assessment.warnOnTabReturn,
   };
+
 };
 
 export const startAssessmentAttempt = async ({

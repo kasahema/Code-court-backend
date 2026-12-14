@@ -7,15 +7,18 @@ import { authorizeRoles } from '../middleware/roleMiddleware.js';
 import {
   submitAssessmentController,
   getCandidateAssessmentResultsController,
+  recordIntegrityEventController,
 } from '../controllers/index.js';
 
-import validationMiddleware
-  from '../middleware/validationMiddleware.js';
+import validationMiddleware from '../middleware/validationMiddleware.js';
 
 import {
   submitQuestionParamsSchema,
   submitQuestionSchema,
 } from '../validators/assessmentQuestionSubmissionValidator.js';
+import {
+  recordIntegrityEventSchema,
+} from '../validators/assessmentIntegrityValidator.js';
 
 import {
   submitAssessmentQuestionController,
@@ -47,4 +50,10 @@ router.get(
   getCandidateAssessmentResultsController,
 );
 
+router.post(
+  '/:assessmentId/integrity-events',
+  authorizeRoles('candidate'),
+  validationMiddleware(recordIntegrityEventSchema),
+  recordIntegrityEventController,
+);
 export default router;

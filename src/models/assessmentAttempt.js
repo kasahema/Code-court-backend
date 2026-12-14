@@ -56,6 +56,11 @@ const AssessmentAttempt = sequelize.define(
       allowNull: false,
       defaultValue: 'pending',
     },
+    reviewerNotes: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      defaultValue: null,
+    },
   },
   {
     tableName: 'assessment_attempts',

@@ -18,6 +18,9 @@ export const createAssessment = async ({
   closesAt,
   durationMinutes,
   allowedLanguages,
+  restrictClipboard = false,
+  trackTabVisibility = false,
+  warnOnTabReturn = false,
 }) => {
   const organisation = await Organisation.findOne({
     where: {
@@ -58,6 +61,9 @@ export const createAssessment = async ({
     durationMinutes,
     timeZone: 'Asia/Kolkata',
     allowedLanguages,
+    restrictClipboard,
+    trackTabVisibility ,
+    warnOnTabReturn,
     status: 'draft',
   });
 
@@ -201,6 +207,9 @@ export const updateOrganisationAssessment = async ({
   closesAt,
   durationMinutes,
   allowedLanguages,
+  restrictClipboard,
+  trackTabVisibility,
+  warnOnTabReturn,
 }) => {
   return await Assessment.sequelize.transaction(
     async (transaction) => {
@@ -257,6 +266,9 @@ export const updateOrganisationAssessment = async ({
           closesAt,
           durationMinutes,
           allowedLanguages,
+          restrictClipboard,
+          trackTabVisibility,
+          warnOnTabReturn,
         },
         { transaction },
       );

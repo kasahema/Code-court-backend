@@ -96,4 +96,11 @@ export {
 export {
   getReviewAssessments,
   getAssessmentCandidates,
+  getAssessmentIntegrityEvents,
+  getCandidateReview,
+  updateReviewerNotes,
 } from './reviewer/reviewerService.js';
+
+export {
+  recordIntegrityEvent,
+} from './assessmentIntegrityService.js';

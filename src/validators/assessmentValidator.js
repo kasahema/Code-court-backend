@@ -25,4 +25,17 @@ export const createAssessmentSchema = Joi.object({
     .min(1)
     .unique()
     .required(),
+  restrictClipboard: Joi.boolean()
+    .strict()
+    .default(false),
+
+  trackTabVisibility: Joi.boolean()
+    .strict()
+    .default(false),
+
+  warnOnTabReturn: Joi.when('trackTabVisibility', {
+    is: true,
+    then: Joi.boolean().strict().default(false),
+    otherwise: Joi.boolean().strict().valid(false).default(false),
+  }),
 }).unknown(false);
