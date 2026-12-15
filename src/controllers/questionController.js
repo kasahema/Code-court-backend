@@ -22,7 +22,6 @@ export const createQuestionController = async (req, res) => {
     marks: req.body.marks,
     topicTags: req.body.topicTags,
     supportedLanguages: req.body.supportedLanguages,
-    starterCode: req.body.starterCode,
   });
 
   return res.status(201).json({
