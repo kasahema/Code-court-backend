@@ -1,6 +1,7 @@
 import logger from '../utils/logger.js';
+import { config as appConfig } from '../../config/config.js';
 import { spawn } from 'node:child_process';
-import { mkdtemp, writeFile, rm, chmod } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm, chmod } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +12,11 @@ const LANGUAGE_CONFIG = {
     filename: 'main.py',
     compileCommand: null,
     runCommand: ['python', '-B', '/workspace/main.py'],
+    localCompileCommand: null,
+    localRunCommand: ({ sourcePath }) => ({
+      command: 'python3',
+      args: ['-B', sourcePath],
+    }),
   },
 
   java: {
@@ -31,6 +37,29 @@ const LANGUAGE_CONFIG = {
       '/compiled/classes',
       'Main',
     ],
+
+    localCompileCommand: ({ sourcePath, compiledDir }) => ({
+      command: 'javac',
+      args: [
+        '-J-Xmx128m',
+        '-J-XX:ActiveProcessorCount=1',
+        '-proc:none',
+        '-d',
+        compiledDir,
+        sourcePath,
+      ],
+    }),
+
+    localRunCommand: ({ compiledDir }) => ({
+      command: 'java',
+      args: [
+        '-Xmx64m',
+        '-XX:ActiveProcessorCount=1',
+        '-cp',
+        compiledDir,
+        'Main',
+      ],
+    }),
   },
 };
 
@@ -40,11 +69,55 @@ const EXECUTION_TIMEOUT_MS = 5000;
 const CLEANUP_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 
-const runProcess = ({ args, input = '', timeoutMs }) => {
+const SAFE_PATH =
+  process.env.JAVA_HOME
+    ? `${process.env.JAVA_HOME}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`
+    : '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
+
+const killProcessTree = (child) => {
+  try {
+    if (child.pid) {
+      process.kill(-child.pid, 'SIGKILL');
+      return;
+    }
+  } catch {
+    // Fallback to direct kill if process group is not available
+  }
+
+  try {
+    child.kill('SIGKILL');
+  } catch {
+    // Process already exited
+  }
+};
+
+const spawnBoundedProcess = ({
+  command,
+  args,
+  input = '',
+  timeoutMs,
+  cwd,
+  env,
+  uid,
+  gid,
+  detached = false,
+}) => {
   return new Promise((resolve, reject) => {
-    const docker = spawn('docker', args, {
+    const spawnOptions = {
       stdio: ['pipe', 'pipe', 'pipe'],
-    });
+      detached,
+    };
+
+    if (cwd) spawnOptions.cwd = cwd;
+    if (env) spawnOptions.env = env;
+    if (uid !== null && uid !== undefined && process.getuid?.() === 0) {
+      spawnOptions.uid = uid;
+    }
+    if (gid !== null && gid !== undefined && process.getuid?.() === 0) {
+      spawnOptions.gid = gid;
+    }
+
+    const child = spawn(command, args, spawnOptions);
 
     const stdoutChunks = [];
     const stderrChunks = [];
@@ -64,7 +137,7 @@ const runProcess = ({ args, input = '', timeoutMs }) => {
 
     const timeout = setTimeout(() => {
       timedOut = true;
-      docker.kill('SIGKILL');
+      killProcessTree(child);
     }, timeoutMs);
 
     const collectOutput = (target, chunk) => {
@@ -74,22 +147,22 @@ const runProcess = ({ args, input = '', timeoutMs }) => {
 
       if (outputSize > MAX_OUTPUT_BYTES) {
         outputLimitExceeded = true;
-        docker.kill('SIGKILL');
+        killProcessTree(child);
         return;
       }
 
       target.push(chunk);
     };
 
-    docker.stdout.on('data', (chunk) => {
+    child.stdout.on('data', (chunk) => {
       collectOutput(stdoutChunks, chunk);
     });
 
-    docker.stderr.on('data', (chunk) => {
+    child.stderr.on('data', (chunk) => {
       collectOutput(stderrChunks, chunk);
     });
 
-    docker.on('error', (error) => {
+    child.on('error', (error) => {
       if (settled) return;
 
       settled = true;
@@ -97,7 +170,11 @@ const runProcess = ({ args, input = '', timeoutMs }) => {
       reject(error);
     });
 
-    docker.on('close', (exitCode) => {
+    child.on('close', (exitCode) => {
+      if (detached) {
+        killProcessTree(child);
+      }
+
       finish({
         stdout: Buffer.concat(stdoutChunks).toString('utf8'),
         stderr: Buffer.concat(stderrChunks).toString('utf8'),
@@ -107,10 +184,51 @@ const runProcess = ({ args, input = '', timeoutMs }) => {
       });
     });
 
-    docker.stdin.on('error', () => {});
+    child.stdin.on('error', () => {});
 
-    docker.stdin.end(input);
+    child.stdin.end(input);
   });
+};
+
+const runProcess = ({ args, input = '', timeoutMs }) => {
+  return spawnBoundedProcess({
+    command: 'docker',
+    args,
+    input,
+    timeoutMs,
+  });
+};
+
+const formatExecutionResult = (result) => {
+  if (result.outputLimitExceeded) {
+    return {
+      status: 'output_limit_exceeded',
+      output: '',
+      error: 'Program output exceeded the allowed limit',
+    };
+  }
+
+  if (result.timedOut) {
+    return {
+      status: 'time_limit_exceeded',
+      output: result.stdout,
+      error: null,
+    };
+  }
+
+  if (result.exitCode !== 0) {
+    return {
+      status: 'runtime_error',
+      output: result.stdout,
+      error: result.stderr,
+    };
+  }
+
+  return {
+    status: 'completed',
+    output: result.stdout,
+    error: null,
+  };
 };
 
 const startContainer = async ({ containerName, workspace, config }) => {
@@ -195,35 +313,7 @@ const executeInContainer = async ({ containerName, config, input }) => {
     timeoutMs: EXECUTION_TIMEOUT_MS,
   });
 
-  if (result.outputLimitExceeded) {
-    return {
-      status: 'output_limit_exceeded',
-      output: '',
-      error: 'Program output exceeded the allowed limit',
-    };
-  }
-
-  if (result.timedOut) {
-    return {
-      status: 'time_limit_exceeded',
-      output: result.stdout,
-      error: null,
-    };
-  }
-
-  if (result.exitCode !== 0) {
-    return {
-      status: 'runtime_error',
-      output: result.stdout,
-      error: result.stderr,
-    };
-  }
-
-  return {
-    status: 'completed',
-    output: result.stdout,
-    error: null,
-  };
+  return formatExecutionResult(result);
 };
 
 const removeContainer = async (containerName) => {
@@ -246,6 +336,129 @@ const removeContainer = async (containerName) => {
   }
 };
 
+const executeTestCasesLocally = async ({ config, sourceCode, testCases }) => {
+  const workspace = await mkdtemp(path.join(os.tmpdir(), 'codecourt-'));
+  const sourcePath = path.join(workspace, config.filename);
+  const compiledDir = path.join(workspace, 'compiled');
+  const runtimeTmpDir = path.join(workspace, 'tmp');
+
+  const safeEnv = {
+    PATH: SAFE_PATH,
+    HOME: runtimeTmpDir,
+    TMPDIR: runtimeTmpDir,
+    LANG: 'C.UTF-8',
+  };
+
+  try {
+    await chmod(workspace, 0o711);
+    await mkdir(compiledDir, { mode: 0o777 });
+    await chmod(compiledDir, 0o777);
+    await mkdir(runtimeTmpDir, { mode: 0o777 });
+    await chmod(runtimeTmpDir, 0o777);
+
+    await writeFile(sourcePath, sourceCode, {
+      mode: 0o444,
+    });
+
+    if (config.localCompileCommand) {
+      const compilationStartTime = Date.now();
+      const compileSpec = config.localCompileCommand({
+        sourcePath,
+        compiledDir,
+      });
+
+      const compilation = await spawnBoundedProcess({
+        command: compileSpec.command,
+        args: compileSpec.args,
+        timeoutMs: COMPILATION_TIMEOUT_MS,
+        cwd: workspace,
+        env: safeEnv,
+        uid: appConfig.execution.uid,
+        gid: appConfig.execution.gid,
+        detached: true,
+      });
+
+      await chmod(compiledDir, 0o555);
+
+      logger.info('Compilation time:', {
+        mode: 'local',
+        durationMs: Date.now() - compilationStartTime,
+      });
+
+      if (
+        compilation.timedOut ||
+        compilation.outputLimitExceeded ||
+        compilation.exitCode !== 0
+      ) {
+        let error = compilation.stderr || 'Compilation failed';
+
+        if (compilation.timedOut) {
+          error = 'Compilation time limit exceeded';
+        } else if (compilation.outputLimitExceeded) {
+          error = 'Compilation output limit exceeded';
+        }
+
+        return testCases.map(() => ({
+          status: 'runtime_error',
+          output: '',
+          error,
+        }));
+      }
+    }
+
+    const runSpec = config.localRunCommand({
+      sourcePath,
+      compiledDir,
+    });
+
+    const results = [];
+    let stopped = false;
+
+    for (let i = 0; i < testCases.length; i++) {
+      const testCase = testCases[i];
+
+      if (stopped) {
+        results.push({
+          status: 'not_run',
+          output: '',
+          error: null,
+        });
+
+        continue;
+      }
+
+      const rawResult = await spawnBoundedProcess({
+        command: runSpec.command,
+        args: runSpec.args,
+        input: testCase.input ?? '',
+        timeoutMs: EXECUTION_TIMEOUT_MS,
+        cwd: runtimeTmpDir,
+        env: safeEnv,
+        uid: appConfig.execution.uid,
+        gid: appConfig.execution.gid,
+        detached: true,
+      });
+
+      const execution = formatExecutionResult(rawResult);
+      results.push(execution);
+
+      if (
+        execution.status === 'time_limit_exceeded' ||
+        execution.status === 'output_limit_exceeded'
+      ) {
+        stopped = true;
+      }
+    }
+
+    return results;
+  } finally {
+    await rm(workspace, {
+      recursive: true,
+      force: true,
+    });
+  }
+};
+
 export const executeTestCases = async ({ language, sourceCode, testCases }) => {
   const config = LANGUAGE_CONFIG[language];
 
@@ -259,6 +472,14 @@ export const executeTestCases = async ({ language, sourceCode, testCases }) => {
 
   if (!testCases.length) {
     return [];
+  }
+
+  if (appConfig.execution.mode === 'local') {
+    return executeTestCasesLocally({
+      config,
+      sourceCode,
+      testCases,
+    });
   }
 
   const workspace = await mkdtemp(path.join(os.tmpdir(), 'codecourt-'));
@@ -286,7 +507,7 @@ export const executeTestCases = async ({ language, sourceCode, testCases }) => {
     });
 
     if (compilation) {
-      logger.log('Compilation time:', {
+      logger.info('Compilation time:', {
         containerName,
         durationMs: Date.now() - compilationStartTime,
       });

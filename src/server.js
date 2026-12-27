@@ -10,7 +10,7 @@ const startServer = async () => {
 
     logger.info('Database connected successfully');
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production' || config.database.sync) {
       await sequelize.sync({ alter: true });
     }
 

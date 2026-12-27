@@ -1,4 +1,7 @@
+import { mkdirSync } from 'node:fs';
 import winston from 'winston';
+
+mkdirSync('logs', { recursive: true });
 
 const logger = winston.createLogger({
   level: 'info',

@@ -9,6 +9,15 @@ export const config = {
     db_host: process.env.DB_HOST,
     db_password: process.env.DB_PASSWORD,
     db_port: process.env.DB_PORT,
+    ssl: process.env.DB_SSL,
+    sslRejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED,
+    sync: process.env.DB_SYNC === 'true',
+  },
+
+  execution: {
+    mode: process.env.EXECUTION_MODE || 'docker',
+    uid: process.env.EXECUTION_UID ? Number(process.env.EXECUTION_UID) : null,
+    gid: process.env.EXECUTION_GID ? Number(process.env.EXECUTION_GID) : null,
   },
 
   smtp: {
