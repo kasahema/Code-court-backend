@@ -25,6 +25,12 @@ export const config = {
     password: process.env.SMTP_PASS,
   },
 
+  platformAdmin: {
+    name: process.env.PLATFORM_ADMIN_NAME || 'Platform Admin',
+    email: process.env.PLATFORM_ADMIN_EMAIL,
+    password: process.env.PLATFORM_ADMIN_PASSWORD,
+  },
+
   jwt_secret: process.env.JWT_SECRET,
   client_url: process.env.CLIENT_URL || 'http://localhost:5173',
 };
